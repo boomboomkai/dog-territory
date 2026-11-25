@@ -2319,11 +2319,19 @@ document.querySelectorAll('.backdrop').forEach(b=>b.addEventListener('click',e=>
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(!$('pauseSheet').hidden) $('pauseClose').onclick(); else if(!$('game').hidden&&!anySheetOpen()) pauseGame(); } });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&!$('game').hidden&&!finished&&!paused) pauseGame(); });
 
+// 棋盤大小跟著「棋盤區」實際大小重算。iPhone 轉向時 resize 事件會比版面先到，
+// 只看 innerWidth 會用到舊尺寸，所以改看棋盤區本身，轉向後再補算兩次
 let resizeT=null, lastSize='';
-addEventListener('resize',()=>{ clearTimeout(resizeT); resizeT=setTimeout(()=>{
-  const sz=innerWidth+'x'+innerHeight; if(sz===lastSize) return; lastSize=sz;
-  if(P&&!$('game').hidden) buildBoard();
-},150); });
+function refitBoard(force){
+  if(!P||$('game').hidden) return;
+  const a=$('boardArea'), sz=a.clientWidth+'x'+a.clientHeight+'/'+P.n;
+  if(!force&&sz===lastSize) return; lastSize=sz; buildBoard();
+}
+function queueRefit(){ clearTimeout(resizeT); resizeT=setTimeout(()=>refitBoard(),120); }
+addEventListener('resize',queueRefit);
+addEventListener('orientationchange',()=>{ queueRefit(); setTimeout(()=>refitBoard(),400); setTimeout(()=>refitBoard(),900); });
+if(window.visualViewport) visualViewport.addEventListener('resize',queueRefit);
+if(window.ResizeObserver) new ResizeObserver(queueRefit).observe($('boardArea'));
 renderPen();
 
 /* ===================== 分數 ===================== */
