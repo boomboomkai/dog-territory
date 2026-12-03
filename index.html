@@ -2211,9 +2211,9 @@ function weekKey(t=Date.now()){
 }
 function shiftWeekDate(week,days){ return new Date(Date.parse(week)+days*WEEK_DAY_MS).toISOString().slice(0,10); }
 function weekDaysLeft(week,t=Date.now()){ return Math.max(0,Math.ceil((Date.parse(week)+7*WEEK_DAY_MS-TAIWAN_OFFSET-t)/WEEK_DAY_MS)); }
-function weeklyPuzzleInfo(week,lvl){
+function weeklyPuzzleInfo(week,lvl,attempt=1){
   const [n,d]=WEEK_PLAN[lvl-1];
-  return {code:'W'+week+'-'+lvl,n,d};
+  return {code:'W'+week+'-'+lvl+(attempt>=2?'-b':''),n,d};
 }
 
 function startGame(m){
@@ -2226,8 +2226,8 @@ function startGame(m){
     m.code=dailyCode(m.date); info=parseCode(m.code);
     title=`每日挑戰 · ${dailyDateLabel(m.date)}${m.date<todayStr()?'（補玩）':''}`;
   }else if(m.type==='weekly'){
-    info=weeklyPuzzleInfo(m.week,m.lvl);
-    title=`週賽第 ${m.lvl} 關 · ${info.n}×${info.n} · ${DIFF_NAME[info.d]}`;
+    info=weeklyPuzzleInfo(m.week,m.lvl,m.attempt);
+    title=`週賽第 ${m.lvl} 關${m.attempt>=2?'（第 2 題）':''} · ${info.n}×${info.n} · ${DIFF_NAME[info.d]}`;
   }else{
     if(!m.code) m.code=codeOf(m.size,m.diff,Math.floor(Math.random()*10000));
     info=parseCode(m.code); title=`${m.type==='code'?'題號挑戰':'自由練習'} · ${info.n}×${info.n} · ${DIFF_NAME[info.d]}`;
@@ -2494,7 +2494,7 @@ function win(){
     $('winBest').innerHTML=isBest?'<span class="newbest">新紀錄！</span>':`<div class="sub" style="margin-top:10px">最佳紀錄 ${fmt(prev)}</div>`;
     $('wShare').hidden=!lastRec;
     $('btnReplay').hidden=weekly;
-    $('btnNext').innerHTML=ic('play')+(weekly?'回週賽列表':mode.type==='level'?`第 ${mode.level+1} 關`:mode.type==='daily'?'去關卡模式':'再來一題');
+    $('btnNext').innerHTML=ic('play')+(weekly?(mode.lvl<WEEK_PLAN.length?`第 ${mode.lvl+1} 關`:'回週賽列表'):mode.type==='level'?`第 ${mode.level+1} 關`:mode.type==='daily'?'去關卡模式':'再來一題');
     openSheet('winSheet');
     $('winBody').scrollTop=0;
   },trophy?1300:1000);
@@ -2661,7 +2661,7 @@ $('codeChip').onclick=copyCode;
 $('btnRetry').onclick=()=>mode.type==='weekly'?returnToWeekly():resetBoard();
 $('btnReplay').onclick=()=>{ if(mode.type==='free') startGame({type:'free',size:mode.n,diff:mode.diff}); else if(mode.type!=='weekly') resetBoard(); };
 $('btnNext').onclick=()=>{
-  if(mode.type==='weekly') returnToWeekly();
+  if(mode.type==='weekly') weeklyNextLevel();
   else if(mode.type==='free'||mode.type==='code') startGame({type:'free',size:mode.n,diff:mode.diff});
   else if(mode.type==='level') startGame({type:'level',level:Math.min(mode.level+1,save.level)});
   else startGame({type:'level',level:save.level});
@@ -3378,7 +3378,7 @@ $('weeklySheet').addEventListener('keydown',e=>{
 function openWeeklyConfirm(week,lvl,uid,left){
   if(week!==weekKey()||uid!==Online.user?.uid) return openWeekly();
   $('weeklyConfirmTitle').textContent=`週賽第 ${lvl} 關`;
-  $('weeklyConfirmText').textContent=`每關只能挑戰 2 次。按下開始就算用掉 1 次，中途離開、重新整理或輸掉都算。你這關還剩 ${left} 次。`;
+  $('weeklyConfirmText').textContent=`每關只能挑戰 2 次。兩次是同大小、同難度的不同題目，取比較高的分數當這關成績。按下開始就算用掉 1 次，中途離開、重新整理或輸掉都算。你這關還剩 ${left} 次。`;
   $('weeklyNotice').textContent='';
   $('weeklyStart').disabled=left<=0;
   $('weeklyStart').onclick=()=>startWeeklyAttempt(week,lvl,uid);
@@ -3403,7 +3403,7 @@ async function startWeeklyAttempt(week,lvl,uid){
       const tries=numOf(snap.data()?.tries);
       if(tries>=2) return 'exhausted';
       tx.set(ref,snap.exists()?{tries:2}:{uid,name,week,lvl,tries:1,bestScore:0,bestMs:0,at:F.serverTimestamp()},{merge:true});
-      return 'started';
+      return tries+1;
     });
     if(result==='expired') return openWeekly();
     if(result==='exhausted'){
@@ -3412,7 +3412,7 @@ async function startWeeklyAttempt(week,lvl,uid){
       $('weeklyNotice').textContent='這關的挑戰次數已用完。';
       return;
     }
-    if(!$('weeklyConfirm').hidden&&uid===Online.user?.uid) startGame({type:'weekly',week,lvl,code:null,uid});
+    if(!$('weeklyConfirm').hidden&&uid===Online.user?.uid) startGame({type:'weekly',week,lvl,attempt:result,code:null,uid});
   }catch(e){
     $('weeklyNotice').textContent='連不上伺服器，這次不扣次數';
   }finally{
@@ -3437,6 +3437,14 @@ async function submitWeeklyRun(run,score,ms){
 }
 function returnToWeekly(){
   finished=true; paused=false; goHome(); openWeekly();
+}
+async function weeklyNextLevel(){
+  const {week,lvl,uid}=mode;
+  if(lvl>=WEEK_PLAN.length||week!==weekKey()||uid!==Online.user?.uid) return returnToWeekly();
+  finished=true; paused=false; goHome();
+  let left=2;
+  try{ left=Math.max(0,2-numOf((await Online.F.getDoc(weeklyRef(week,lvl+1,uid))).data()?.tries)); }catch(e){}
+  openWeeklyConfirm(week,lvl+1,uid,left);
 }
 $('btnWeekly').onclick=openWeekly;
 $('weeklyClose').onclick=()=>closeSheet('weeklySheet');
