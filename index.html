@@ -169,6 +169,24 @@
   @keyframes fadeIn{from{opacity:0}} @keyframes rise{from{transform:translateY(30px) scale(.96);opacity:0}}
   .shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   .shead h2{margin:0;font-size:24px;font-weight:400;letter-spacing:.08em}
+  .daily-reward,.daily-nav{display:flex;align-items:center;gap:8px;font-size:14px}
+  .daily-reward svg{width:60px;height:64px;flex:none}
+  .daily-nav{justify-content:space-between;margin:8px 0}
+  .daily-nav button:disabled{opacity:.35}
+  .daily-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+  .daily-grid>span{font-size:12px;color:var(--ink-dim)}
+  .daily-cell{min-height:50px;padding:3px 0;border-radius:10px;display:grid;justify-items:center;align-content:center;
+    color:var(--ink);background:var(--clay-card-hi);box-shadow:inset 0 1px 0 #ffffff40;font-size:13px}
+  .daily-cell small{font-size:10px;white-space:nowrap}
+  .daily-cell:not(:disabled){background:var(--butter);color:#402b20;box-shadow:0 3px 0 var(--butter-d)}
+  .daily-cell.done{background:var(--mint);color:#203d34}
+  .daily-cell.today{outline:2px solid var(--ink);outline-offset:-2px}
+  .daily-cell.future{opacity:.56}
+  @media (orientation:landscape) and (max-height:500px){
+    #dailySheet .sheet{width:min(620px,100%);padding:10px 16px}
+    .daily-reward svg{width:38px;height:40px}
+    .daily-cell{min-height:28px;display:flex;justify-content:center;align-items:center;gap:4px}
+  }
   .srow{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid rgba(255,255,255,.07)}
   .srow:last-of-type{border-bottom:0}
   .srow .sic{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:var(--glass);color:var(--c,var(--ink));flex:none}
@@ -237,8 +255,6 @@
   .tro i{position:absolute;bottom:-4px;font-style:normal;font-family:var(--num);font-size:11px;color:var(--ink-dim)}
   .chprog{margin-left:auto;font-family:var(--num);font-size:12px;color:var(--ink-dim)}
   .chprog.full{color:var(--butter)}
-  .result .badge.gold{background:radial-gradient(circle at 50% 40%,#7a5a2a,#2a2350 70%);box-shadow:0 0 70px rgba(255,215,110,.6);animation:bob 2s ease-in-out infinite}
-  .result .badge .trophy{width:84px;height:84px}
   /* 難度切換與題號輸入 */
   .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:rgba(0,0,0,.22);margin-bottom:14px}
   .seg button{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 4px;border-radius:12px;font-size:16px;color:var(--ink-dim);transition:background .15s,color .15s}
@@ -342,6 +358,47 @@
   .result .badge svg{width:80px;height:80px}
   .result h2{margin:4px 0 4px;font-size:30px;font-weight:400;letter-spacing:.1em}
   .result .sub{color:var(--ink-dim);font-size:14px;min-height:20px}
+  #winSheet .sheet{display:flex;flex-direction:column;padding:14px;overflow:hidden}
+  #winBody{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 4px 4px}
+  #winTitle{font-size:24px;letter-spacing:.04em}
+  #winTitle .trophy{width:30px;height:30px;vertical-align:middle;margin-right:4px}
+  #winMonthly{color:var(--butter);font-size:13px}
+  #winMonthly svg{width:40px;height:40px;vertical-align:middle}
+  #winActions{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:8px;padding:4px 4px 8px}
+  #winActions .b3d{min-height:44px;padding:6px;font-size:14px;white-space:nowrap}
+  /* 「more」小按鈕：寬度剛好一個台階，靠右對齊在第三名正下方 */
+  #winRank{display:block;width:calc((100% - 18px)/3);min-height:0;margin:-4px 3px 8px auto;padding:3px 0 4px;font-size:12px;letter-spacing:.5px;border-radius:12px;
+    box-shadow:0 3px 0 var(--d),0 5px 8px rgba(10,5,30,.3),inset 0 2px 3px rgba(255,255,255,.5)}
+  #winRank::before{display:none}
+  #winRank:active{transform:translateY(2px);box-shadow:0 1px 0 var(--d)}
+  .win-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px;padding:4px 3px 8px}
+  .podium-place{min-width:0;--step:44px;--head:52px;font-size:13px}
+  .podium-place.first{--step:62px;--head:66px}
+  .podium-place.third{--step:34px}
+  .podium-avatar{height:var(--head)}
+  .podium-avatar svg{display:block;width:var(--head);height:100%;margin:auto}
+  .podium-place.first .podium-avatar svg{filter:drop-shadow(0 0 7px #f7d07370)}
+  .podium-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .podium-place.mine .podium-name{color:var(--butter)}
+  .podium-meta{display:block;line-height:1.25;font-variant-numeric:tabular-nums}
+  .podium-step{display:grid;place-items:center;height:var(--step);margin-top:4px;border-radius:9px 9px 6px 6px;
+    background:#e2453c var(--grain);background-image:var(--grain),linear-gradient(160deg,#f47b68,#e2453c 45%,#b52c28);
+    box-shadow:0 5px 0 #812422,0 7px 7px #170b24a0,inset 0 4px 4px #ffcfaf80,inset -5px -2px 5px #8e25246b;
+    color:white;font:700 28px/1 var(--num);text-shadow:0 2px 0 #912522}
+  .podium-place.mine .podium-step{outline:2px solid var(--butter);outline-offset:1px}
+  #winPodiumStatus{color:var(--ink-dim);font-size:13px;margin:2px 0}
+  #winPodiumStatus:empty{display:none}
+  @media (orientation:landscape) and (max-height:500px){
+    #winSheet .sheet{width:min(610px,100%);padding:9px 12px}
+    #winBody{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px}
+    #winActions{grid-template-columns:repeat(4,minmax(0,1fr))}
+    #winTitle{font-size:21px}
+    #winSheet .chips{gap:4px;margin-top:4px}
+    #winSheet .chips span{padding:3px 6px;font-size:13px}
+    #winSheet .winstars{margin-top:2px}
+    #winSheet .winstars svg{width:24px;height:24px}
+    #winSheet .winscore{margin-top:3px;font-size:24px}
+  }
   .chips{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
   .chips span{display:flex;align-items:center;gap:6px;background:var(--glass);border:1px solid var(--glass-line);border-radius:99px;padding:6px 12px;font-family:var(--num);font-size:15px}
   .chips .ic{width:16px;height:16px;color:var(--butter)}
@@ -601,6 +658,46 @@
   /* iPhone：整頁固定不捲動，避免最上面的按鈕被推到畫面外 */
   html{overflow:hidden;overscroll-behavior:none}
   body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
+  .home-challenges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #home .home-challenges .tile{min-width:0;gap:8px;padding:9px 10px}
+  #home .home-challenges .bub{width:32px;height:32px;border-radius:12px}
+  #home .home-challenges .bub .ic{width:19px;height:19px}
+  #home .home-challenges .chev{display:none}
+  #home .home-challenges .t1{font-size:16px}
+  #home .home-challenges .t2{font-size:12px;white-space:normal}
+  #dailyDone{display:block;width:max-content;margin-top:2px;font-size:10px;padding:1px 6px}
+  #weeklyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 6px}
+  #weeklyGrid .tile{display:grid;gap:4px;padding:10px 12px;min-width:0;font-size:14px}
+  #weeklyGrid button:disabled{cursor:default;transform:none}
+  .weekly-detail{color:var(--ink-dim);font-size:12px}
+  .weekly-cup{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline:2px;box-shadow:inset 0 2px 0 #fff5}
+  .weekly-cups{white-space:nowrap;font-size:12px}
+  .weekly-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto}
+  .weekly-row .who{overflow-wrap:anywhere}
+  .weekly-row .val{text-align:right}
+  .weekly-row small{display:block;color:var(--ink-dim);font-size:12px}
+  #rankSeg,#weeklyLevels{display:flex;overflow-x:auto;touch-action:pan-x;flex:none}
+  #rankSeg button,#weeklyLevels button{flex:none;white-space:nowrap;min-height:40px;padding-inline:10px}
+  #weeklyConfirm .sbtns .b3d,#weeklySheet .sbtns .b3d{font-size:16px;padding:10px 12px}
+  #weeklyStatus,#weeklyNotice{color:var(--butter);font-size:14px}
+  @media (orientation:portrait) and (max-height:750px){
+    #home{gap:10px}
+    #home .hero{margin-bottom:3px}
+    #home .logo{width:85px;height:85px}
+    #home .logo svg{width:64px;height:64px}
+    #home .hero h1{font-size:36px}
+    #home>button.tile{padding-block:9px}
+    #home>button.tile .bub{width:40px;height:40px}
+    #home .homebar{gap:18px}
+  }
+  @media (orientation:landscape) and (max-height:560px){
+    #home .hero{grid-row:1 / span 5}
+    #home .home-challenges,#home>#btnRoom{grid-column:2 / 4}
+    #home>#btnLevels{grid-column:2;grid-row:2}
+    #home>#btnFree{grid-column:3;grid-row:2}
+    #home .home-challenges{grid-row:3}
+    #home>#btnRoom{grid-row:4}
+  }
 </style>
 
 
@@ -646,12 +743,16 @@
     <span class="txt"><div class="t1">選擇關卡</div><div class="t2" id="levelsSub">第 1–100 關</div></span>
     <span class="chev" data-ic="chev"></span>
   </button>
+  <div class="home-challenges">
   <button class="tile" id="btnDaily" style="--c:var(--mint)">
     <span class="bub" id="icDaily"></span>
-    <span class="txt"><div class="t1">每日挑戰</div><div class="t2" id="dailySub">每天一題 8×8</div></span>
-    <span class="done-badge" id="dailyDone" hidden>已完成</span>
-    <span class="chev" data-ic="chev"></span>
+    <span class="txt"><div class="t1">每日挑戰</div><div class="t2" id="dailySub">每日更新</div><span class="done-badge" id="dailyDone" hidden>已完成</span></span>
   </button>
+  <button class="tile" id="btnWeekly" style="--c:var(--butter)">
+    <span class="bub" data-ic="trophy"></span>
+    <span class="txt"><div class="t1">週賽</div><div class="t2" id="weeklySub">每週 20 關</div></span>
+  </button>
+  </div>
   <button class="tile" id="btnFree" style="--c:var(--lav)">
     <span class="bub" id="icFree"></span>
     <span class="txt"><div class="t1">自由練習</div><div class="t2">選大小和難度，或輸入題號</div></span>
@@ -811,6 +912,7 @@
       <p><span class="sic" style="--c:var(--rose)" data-ic="sound"></span><span>iPhone 聽不到聲音？檢查側邊的<b>靜音開關</b>。想像 App 一樣打開：在 Safari 按「分享」→「<b>加入主畫面</b>」。</span></p>
     </div>
     <div class="rtab" data-t="more">
+      <p><span class="sic" style="--c:var(--rose)" data-ic="clock"></span><span>每日挑戰的大小和難度依星期輪替，今天是 <b id="dailyRule"></b>。當月漏掉的題目可以從月曆補玩。</span></p>
       <p><span class="sic" style="--c:var(--butter)" data-ic="trophy"></span><span>關卡每 <b>20 關一章</b>，過完一章拿一座<b>獎杯</b>，共 5 座。小圓點代表難度：綠＝簡單、黃＝普通、紅＝困難。</span></p>
       <p><span class="sic" style="--c:var(--mint)" data-ic="copy"></span><span>每題都有 6 位數<b>題號</b>，點棋盤下方的題號就能複製。朋友在「自由練習」最下面輸入，就能挑戰同一題。</span></p>
       <p><span class="sic" style="--c:var(--peach)" data-ic="podium"></span><span><b>得分</b>看棋盤大小和難度，解得越快加越多；放錯一次 −15%、用一次提示 −20%。登入後成績會上<b>排行榜</b>（只在 GitHub 版網頁）。</span></p>
@@ -863,6 +965,26 @@
   </div>
 </div>
 
+<div class="backdrop" id="weeklySheet" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="weeklyTitle">
+    <div class="shead"><h2 id="weeklyTitle">週賽</h2><button class="ibtn" id="weeklyClose" aria-label="關閉" data-ic="close"></button></div>
+    <div id="weeklyDates"></div>
+    <div class="sbtns"><button class="b3d butter" id="weeklyRank">看週排名</button></div>
+    <div id="weeklyStatus" role="status"></div>
+    <div id="weeklyGrid"></div>
+  </div>
+</div>
+
+<div class="backdrop" id="weeklyConfirm" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="weeklyConfirmTitle">
+    <h2 id="weeklyConfirmTitle"></h2>
+    <p id="weeklyConfirmText"></p>
+    <div id="weeklyNotice" role="status"></div>
+    <div class="sbtns two"><button class="b3d" id="weeklyStart">開始挑戰</button><button class="b3d ghost" id="weeklyCancel">取消</button></div>
+    <div class="sbtns"><button class="b3d butter" id="weeklyRecord">看這關紀錄</button></div>
+  </div>
+</div>
+
 <div class="backdrop" id="rankSheet" hidden>
   <div class="sheet" role="dialog" aria-labelledby="rankTitle">
     <div class="shead"><h2 id="rankTitle">排行榜</h2><button class="ibtn" id="rankClose" aria-label="關閉" data-ic="close"></button></div>
@@ -878,19 +1000,41 @@
   </div>
 </div>
 
+<div class="backdrop" id="dailySheet" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="dailyTitle">
+    <div class="shead"><h2 id="dailyTitle">每日挑戰</h2><button class="ibtn" id="dailyClose" aria-label="關閉" data-ic="close"></button></div>
+    <div class="daily-reward" id="dailyReward"></div>
+    <div class="daily-nav">
+      <button class="ibtn" id="dailyPrev" aria-label="上個月">‹</button>
+      <b id="dailyMonth"></b>
+      <button class="ibtn" id="dailyNext" aria-label="下個月">›</button>
+    </div>
+    <div class="daily-grid" id="dailyGrid"></div>
+  </div>
+</div>
+
 <div class="backdrop" id="winSheet" hidden>
   <div class="sheet result" role="dialog" aria-labelledby="winTitle">
-    <div class="badge" id="winCat"></div>
-    <h2 id="winTitle">全部就位！</h2>
-    <div class="sub" id="winSub"></div>
-    <div class="winstars" id="winStars"></div>
-    <div class="chips" id="winChips"></div>
-    <div id="winBest"></div>
-    <div class="winscore" id="winScore"></div>
-    <div class="winonline" id="winOnline"></div>
-    <div class="sbtns"><button class="b3d" id="btnNext">下一關</button></div>
-    <div class="sbtns"><button class="b3d lav" id="wShare"><span data-ic="share"></span>分享解法重播給朋友</button></div>
-    <div class="sbtns two">
+    <div id="winBody">
+      <div>
+        <div class="win-podium" id="winPodium" aria-label="前三名頒獎台"></div>
+        <p id="winPodiumStatus" role="status"></p>
+        <button class="b3d butter" id="winRank" aria-label="看完整排名">more</button>
+      </div>
+      <div>
+        <h2 id="winTitle">全部就位！</h2>
+        <div class="sub" id="winSub"></div>
+        <div id="winMonthly" hidden></div>
+        <div class="winstars" id="winStars"></div>
+        <div class="chips" id="winChips"></div>
+        <div id="winBest"></div>
+        <div class="winscore" id="winScore"></div>
+        <div class="winonline" id="winOnline"></div>
+      </div>
+    </div>
+    <div id="winActions">
+      <button class="b3d" id="btnNext">下一關</button>
+      <button class="b3d lav" id="wShare"><span data-ic="share"></span>分享解法</button>
       <button class="b3d ghost" id="btnReplay"><span data-ic="restart"></span>再玩一次</button>
       <button class="b3d ghost" id="wHome"><span data-ic="home"></span>主選單</button>
     </div>
@@ -1330,7 +1474,7 @@ const $=id=>document.getElementById(id);
 document.querySelectorAll('[data-ic]').forEach(el=>el.innerHTML=ic(el.dataset.ic));
 $('logo').innerHTML=catSVG(0,'');
 $('icDaily').innerHTML=ic('calendar'); $('icFree').innerHTML=ic('grid'); $('playIcon').innerHTML=ic('play');
-$('winCat').innerHTML=catSVG(0,''); $('loseCat').innerHTML=catSVG(3,'');
+$('loseCat').innerHTML=catSVG(3,'');
 
 function showScreen(name){ try{ window.scrollTo(0,0); document.documentElement.scrollTop=0; document.body.scrollTop=0; }catch(e){} $('home').hidden=name!=='home'; $('game').hidden=name!=='game'; $('room').hidden=name!=='room'; $('roofs').style.display=name==='home'?'':'none'; document.querySelector('.moon').style.display=name==='home'?'':'none'; }
 function openSheet(id){ document.querySelectorAll('.backdrop').forEach(b=>b.hidden=true); $(id).hidden=false; Sound.play('open'); }
@@ -1342,7 +1486,7 @@ window.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'){ Gaze.mx=
 setInterval(()=>{
   if(document.hidden) return;
   const now=performance.now(), live=now-Gaze.t<3500;
-  document.querySelectorAll('svg.cat,svg.dg,#logo svg,#winCat svg,#loseCat svg').forEach(el=>{
+  document.querySelectorAll('svg.cat,svg.dg,#logo svg,#winPodium svg,#winMonthly svg,#loseCat svg').forEach(el=>{
     const r=el.getBoundingClientRect(); if(!r.width) return;
     if(!el._g){ el._g={x:0,y:0,next:0}; el.style.setProperty('--bd',(-Math.random()*4.4).toFixed(2)+'s'); el.style.setProperty('--hd',(2.6+Math.random()*2.2).toFixed(2)+'s'); }
     let x,y;
@@ -1366,7 +1510,21 @@ const BREEDS=[{id:'mix',n:'米克斯',p:0,ear:'flop'},{id:'shiba',n:'柴犬',p:2
   {id:'poodle',n:'貴賓',p:35,ear:'fluffy',pat:'poodle'},{id:'dalmatian',n:'大麥町',p:35,ear:'flop',pat:'spots'},
   {id:'bichon',n:'比熊',p:40,ear:'cloud',pat:'bichon'},{id:'pom',n:'博美',p:38,ear:'pom'},{id:'frenchie',n:'法鬥',p:35,ear:'bat',pat:'frenchie'},
   {id:'schnauzer',n:'雪納瑞',p:35,ear:'fold',pat:'schnauzer'},{id:'dachshund',n:'臘腸狗',p:30,ear:'long'},{id:'chihuahua',n:'吉娃娃',p:30,ear:'huge'}];
+const DAILY_START='2026-12-01';
+const MONTHLY_ACC=[
+  {id:'m_xmas',slot:'neck',n:'聖誕披風',mon:'2026-12',color:'#db394a',trim:'#fff5e4',shape:'cape'},
+  {id:'m_newyear',slot:'neck',n:'新春紅背心',mon:'2027-01',color:'#d93039',trim:'#ffd871',shape:'vest'},
+  {id:'m_love',slot:'neck',n:'愛心圍巾',mon:'2027-02',color:'#f78bb6',trim:'#fff2f8',shape:'scarf'},
+  {id:'m_sakura',slot:'neck',n:'櫻花披肩',mon:'2027-03',color:'#ffd4e5',trim:'#e77aa6',shape:'cape'},
+  {id:'m_rain',slot:'neck',n:'黃色小雨衣',mon:'2027-04',color:'#ffd553',trim:'#fff3ad',shape:'cape'},
+  {id:'m_carnation',slot:'neck',n:'康乃馨領巾',mon:'2027-05',color:'#56af8d',trim:'#f693ac',shape:'kerchief'},
+  {id:'m_float',slot:'neck',n:'救生背心',mon:'2027-06',color:'#fa8942',trim:'#fff1bb',shape:'vest'},
+  {id:'m_lei',slot:'neck',n:'夏威夷花環',mon:'2027-07',color:'#71c59a',trim:'#ffe082',shape:'scarf'},
+  {id:'m_melon',slot:'neck',n:'西瓜背心',mon:'2027-08',color:'#f27587',trim:'#67b478',shape:'vest'},
+  {id:'m_school',slot:'neck',n:'學院風披肩',mon:'2027-09',color:'#354770',trim:'#efc46c',shape:'cape'},
+];
 const ACC=[
+  ...MONTHLY_ACC,
   {id:'bow',slot:'head',n:'蝴蝶結',p:10},{id:'party',slot:'head',n:'派對帽',p:15},{id:'beanie',slot:'head',n:'毛線帽',p:15},
   {id:'flower',slot:'head',n:'花圈',p:20},{id:'chef',slot:'head',n:'廚師帽',p:20},{id:'hardhat',slot:'head',n:'安全帽',p:20},
   {id:'viking',slot:'head',n:'維京頭盔',p:30},{id:'crown',slot:'head',n:'皇冠',p:40},{id:'space',slot:'head',n:'太空頭盔',p:50},
@@ -1420,7 +1578,7 @@ function dogCfg(i){ const s=shopData(); while(s.dogs.length<=i) s.dogs.push({b:'
 function touchShop(){ if(visit) return; shopData().t=Date.now(); persist(); pushProg(); }
 const starPill=n=>`${STAR_SVG}<span>${n}</span>`;
 function starsFor(m,h){ const k=m+h; return k===0?3:k<=2?2:1; }
-function starKey(){ return mode.type==='level'?'L'+mode.level:mode.type==='daily'?'D'+mode.date:'C'+mode.code; }
+function starKey(){ return mode.type==='weekly'?'W'+mode.week+'-'+mode.lvl:mode.type==='level'?'L'+mode.level:mode.type==='daily'?'D'+mode.date:'C'+mode.code; }
 // 過關時呼叫：回傳 {got 這次幾顆, gain 實際加了幾顆}
 function awardStars(){   // 要在關卡進度 +1 之前呼叫
   shopData(); const key=starKey(), got=starsFor(mistakes,hintsUsed), st=save.stars, before=starsEarned();
@@ -1458,6 +1616,32 @@ const EAR_AT={flop:[12,66],long:[9,84],point:[17,42],big:[15,44],fold:[13,46],fl
 function accSVG(...a){ const r=accSVG0(...a); return r?`<g${CL2}>${r}</g>`:r; }
 function accSVG0(id,ex){
   const st=`stroke="${OL}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"`;
+  const reward=MONTHLY_ACC.find(a=>a.id===id);
+  if(reward){
+    const {color,trim,shape}=reward;
+    const paths={
+      cape:'M28 81 Q50 91 72 81 L79 99 Q50 114 21 99 Z',
+      vest:'M30 81 L42 85 L50 94 L58 85 L70 81 L76 100 Q50 111 24 100 Z',
+      scarf:'M26 80 Q50 93 74 80 L75 88 Q50 103 25 88 Z',
+      kerchief:'M26 80 Q50 93 74 80 L50 106 Z'
+    };
+    const dot=(x,y,r=2,c=trim)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+    const flower=(x,y,c=trim)=>`<g transform="translate(${x} ${y})"><path d="M0 2 C-8 7 -9 -2 -4 -2 C-7 -8 0 -9 1 -5 C7 -9 10 -3 5 -1 C10 4 4 7 0 2Z" fill="${c}"/>${dot(0,0,1.6,'#fff2a3')}</g>`;
+    const edge=`<path d="M24 99 Q50 111 76 99" fill="none" stroke="${trim}" stroke-width="${id==='m_xmas'?5:3}" stroke-linecap="round"/>`;
+    const details={
+      m_xmas:()=>edge+dot(50,91,3),
+      m_newyear:()=>dot(50,96)+dot(50,102),
+      m_love:()=>`<path d="M65 88 L77 101 L68 106 L58 92 Z" fill="${color}" ${st}/>`+[37,50,63].map(x=>`<path transform="translate(${x} ${x===50?92:88})" d="M0 4 C-8 -1 -4 -6 0 -2 C4 -6 8 -1 0 4Z" fill="${trim}"/>`).join(''),
+      m_sakura:()=>flower(38,93)+flower(52,99)+flower(65,92),
+      m_rain:()=>`<path d="M27 84 Q50 100 73 84 M50 93 v11" fill="none" stroke="${trim}" stroke-width="3"/>`+dot(55,99,1.5,'#a97336'),
+      m_carnation:()=>flower(50,94)+flower(50,92,'#e45380'),
+      m_float:()=>`<path d="M29 98 Q50 106 71 98" fill="none" stroke="#644058" stroke-width="4"/><rect x="46" y="97" width="8" height="6" rx="2" fill="${trim}" ${st}/>`,
+      m_lei:()=>[28,39,50,61,72].map((x,i)=>flower(x,94-Math.abs(i-2)*4,['#ff89af',trim,'#c2a2ff'][i%3])).join(''),
+      m_melon:()=>edge+dot(38,93,1.5,OL)+dot(50,98,1.5,OL)+dot(62,93,1.5,OL),
+      m_school:()=>edge+`<path d="M47 90 h6 v5 l-3 3 -3-3Z" fill="${trim}" ${st}/>`
+    };
+    return `<path d="${paths[shape]}" fill="${color}" ${st}/>`+details[id]();
+  }
   switch(id){
     case 'bow': return `<g transform="translate(70 25) rotate(18)"><path d="M0 0 L-15 -10 L-15 10 Z M0 0 L15 -10 L15 10 Z" fill="#ff7da7" ${st}/><circle r="5" fill="#ffa9c6" ${st}/></g>`;
     case 'party': return `<g transform="rotate(-14 50 24)"><path d="M35 27 L50 -9 L65 27 Z" fill="#8fd3ff" ${st}/><path d="M40 16 L59 14 M44 5 L56 4" stroke="#ff7d8e" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="-10" r="5.5" fill="#ffd76e" ${st}/></g>`;
@@ -1576,7 +1760,7 @@ function refreshStars(){ const n=starBalance(); ['roomStars','shopStars'].forEac
 let shopTab='acc', dressDog=0;
 function shopItems(t){
   const d=dogCfg(dressDog);
-  if(t==='acc') return ACC.map(a=>({id:'a:'+a.id,n:a.n,p:a.p,pv:dogSVG({...d,head:'',ear:'',neck:'',face:'',[a.slot]:a.id})}));
+  if(t==='acc') return ACC.filter(a=>!a.mon).map(a=>({id:'a:'+a.id,n:a.n,p:a.p,pv:dogSVG({...d,head:'',ear:'',neck:'',face:'',[a.slot]:a.id})}));
   if(t==='fur') return FURS.map((f,k)=>({id:'f:'+k,n:f[0],p:f[4],pv:dogSVG({b:d.b,f:k})}));
   if(t==='breed') return BREEDS.map(b=>({id:'b:'+b.id,n:b.n,p:b.p,pv:dogSVG({b:b.id,f:d.f})}));
   if(t==='scene') return SCENES.map(s=>({id:'s:'+s.id,n:s.n+(s.inside?'（室內）':'（戶外）'),p:s.p,pv:sceneSVG(s.id),sc:1}));
@@ -1595,7 +1779,7 @@ function renderShop(){
 }
 function buyItem(id,card){
   const p=priceOf(id);
-  if(owns(id)) return;
+  if(p==null||owns(id)) return;
   if(starBalance()<p){ Sound.play('wrong'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
     toast(`還差 ${p-starBalance()} 顆星星，去過關拿星星吧！`); return; }
   shopData().owned[id]=p; touchShop(); Sound.play('hint');
@@ -1929,6 +2113,20 @@ const LEVEL_CODES=(()=>{ const used=new Set(), out=[null];
 function levelCode(k){ return LEVEL_CODES[k]||codeOf(levelSize(k),levelTier(k),hashStr('lv'+k)%10000); }
 const trophyCount=()=>Math.floor(Math.min(save.level-1,MAX_LEVEL)/CHAPTER);
 
+const WEEKLY_START='2026-11-30', WEEK_DAY_MS=86400000, TAIWAN_OFFSET=8*3600000;
+const WEEK_PLAN=[[5,1],[5,1],[5,1],[6,1],[6,2],[6,2],[7,2],[7,2],[7,2],[8,2],[8,3],[8,3],[9,3],[9,3],[9,3],[9,3],[10,3],[10,3],[10,3],[10,3]];
+function weekKey(t=Date.now()){
+  const date=new Date(t+TAIWAN_OFFSET);
+  date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+  return date.toISOString().slice(0,10);
+}
+function shiftWeekDate(week,days){ return new Date(Date.parse(week)+days*WEEK_DAY_MS).toISOString().slice(0,10); }
+function weekDaysLeft(week,t=Date.now()){ return Math.max(0,Math.ceil((Date.parse(week)+7*WEEK_DAY_MS-TAIWAN_OFFSET-t)/WEEK_DAY_MS)); }
+function weeklyPuzzleInfo(week,lvl){
+  const [n,d]=WEEK_PLAN[lvl-1];
+  return {code:'W'+week+'-'+lvl,n,d};
+}
+
 function startGame(m){
   mode=m;
   let info,title;
@@ -1937,7 +2135,10 @@ function startGame(m){
     info=parseCode(m.code); title=`第 ${m.level} 關 · ${info.n}×${info.n} · ${DIFF_NAME[info.d]}`;
   }else if(m.type==='daily'){
     m.code=dailyCode(m.date); info=parseCode(m.code);
-    title=`每日挑戰 · ${+m.date.slice(5,7)}/${+m.date.slice(8)}`;
+    title=`每日挑戰 · ${dailyDateLabel(m.date)}${m.date<todayStr()?'（補玩）':''}`;
+  }else if(m.type==='weekly'){
+    info=weeklyPuzzleInfo(m.week,m.lvl);
+    title=`週賽第 ${m.lvl} 關 · ${info.n}×${info.n} · ${DIFF_NAME[info.d]}`;
   }else{
     if(!m.code) m.code=codeOf(m.size,m.diff,Math.floor(Math.random()*10000));
     info=parseCode(m.code); title=`${m.type==='code'?'題號挑戰':'自由練習'} · ${info.n}×${info.n} · ${DIFF_NAME[info.d]}`;
@@ -1949,7 +2150,7 @@ function startGame(m){
   $('loading').hidden=false; boardEl.style.visibility='hidden'; boardEl.innerHTML='';
   clearInterval(timerId); $('timer').textContent='0:00'; finished=true; P=null; setMsg('');
   setTimeout(()=>genFromCode(info).then(p=>{
-    if(!p||mode!==m) return;
+    if(!p||mode!==m||$('game').hidden) return;
     P=p; resetBoard();
     $('loading').hidden=true; boardEl.style.visibility='';
   }).catch(()=>{ if(mode!==m) return; $('loading').hidden=true; goHome(); setTimeout(()=>alert('出題失敗了，請再試一次。'),100); }),40);
@@ -1978,6 +2179,8 @@ function pauseGame(){
   if(!P||finished||$('game').hidden) return;
   if(!paused){ paused=true; pauseAt=performance.now(); }
   $('pauseGameBtns').hidden=false; $('pauseTitle').textContent='暫停';
+  $('pRestart').hidden=mode.type==='weekly';
+  $('pLevels').innerHTML=ic('map')+(mode.type==='weekly'?'回週賽列表':'關卡選單');
   openSheet('pauseSheet');
 }
 function resumeGame(){
@@ -2106,6 +2309,43 @@ function pawRain(){
     document.body.appendChild(p); setTimeout(()=>p.remove(),5200);
   }
 }
+function renderWinPodium(rows,myId,status=''){
+  return [2,1,3].map(place=>{
+    const row=rows[place-1];
+    const mine=row&&row.uid===myId;
+    const name=row?esc(row.name||'玩家'):'虛位以待';
+    return `<div class="podium-place${place===1?' first':place===3?' third':''}${mine?' mine':''}">
+      ${row?`<div class="podium-avatar" aria-hidden="true">${row.av}</div>
+        <strong class="podium-name" title="${name}">${name}</strong>
+        <span class="podium-meta">${numOf(row.bestScore)} 分</span>
+        <span class="podium-meta">${fmt(numOf(row.bestMs))}</span>`:status?'':`<span class="podium-name">${name}</span>`}
+      <div class="podium-step" aria-label="第 ${place} 名${mine?'，自己':''}">${place}</div>
+    </div>`;
+  }).join('');
+}
+function showWinPodium(rows,myId,status=''){
+  $('winPodium').innerHTML=renderWinPodium(rows,myId,status);
+  $('winPodiumStatus').textContent=status;
+}
+async function loadWinPodium(completedMode){
+  const myId=Online.user?.uid;
+  if(Online.failed||!Online.ready) return {rows:[],myId,status:'目前無法連線到排行榜'};
+  if(!myId) return {rows:[],myId,status:'登入後才能看排名'};
+  try{
+    const rows=completedMode.type==='weekly'
+      ?weeklyLevelRows(await readWeeklyRuns(completedMode.week),completedMode.lvl).filter(row=>row.bestMs>0)
+      :await readPuzzleRankRows(completedMode.code,completedMode.type==='daily'&&completedMode.date===todayStr()?completedMode.date:null,true);
+    const podium=await Promise.all(rows.slice(0,3).map(async row=>{
+      const player=await fetchPlayer(row.uid);
+      return {...row,name:player?.name||row.name,
+        av:player?playerAv(player):dogSVG({b:'mix',f:hashStr(String(row.uid))%3},{cls:''})};
+    }));
+    return {rows:podium,myId};
+  }catch(e){
+    return {rows:[],myId,status:'讀不到排名，請稍後再試'};
+  }
+}
+let winResultToken=0;
 function win(){
   finished=true; lastRec=rec&&mode&&mode.code?{code:mode.code,ev:rec.ev.slice()}:null; elapsed=performance.now()-startT; tick();
   boardEl.classList.add('done'); Sound.play('win'); pawRain();
@@ -2123,34 +2363,58 @@ function win(){
     if(mode.level===save.level){ save.level++; if(mode.level<=MAX_LEVEL&&mode.level%CHAPTER===0) trophy=mode.level/CHAPTER; }
   }
   if(mode.type==='daily'&&(save.daily[mode.date]==null||elapsed<save.daily[mode.date])) save.daily[mode.date]=elapsed;
+  const monthly=mode.type==='daily'&&grantMonthlyReward(mode.date.slice(0,7));
   persist(); refreshHome(); pushProg();
   const score=calcScore(P.n,mode.diff,elapsed,mistakes,hintsUsed);
-  const up=submitRun({code:mode.code,n:P.n,d:mode.diff,ms:Math.round(elapsed),score}).catch(e=>({status:'error',e}));
+  const completedMode=mode, weekly=mode.type==='weekly', ms=Math.max(1,Math.round(elapsed));
+  const token=++winResultToken;
+  const isCurrent=()=>token===winResultToken&&mode===completedMode&&finished&&!$('game').hidden;
+  const up=(weekly?submitWeeklyRun(completedMode,score,ms):submitRun({code:mode.code,n:P.n,d:mode.diff,ms,score}))
+    .catch(e=>({status:'error',e}));
   setTimeout(()=>{
+    if(!isCurrent()) return;
     $('winScore').innerHTML=`+${score}<small>分</small>`;
-    $('winOnline').textContent='';
-    up.then(res=>{
+    $('winOnline').textContent='正在上傳成績…';
+    showWinPodium([],null,'載入中…');
+    $('winRank').onclick=()=>{
+      if(weekly) return openWeeklyRank('weeklyLevel',completedMode.week,completedMode.lvl,'winSheet');
+      const daily=completedMode.type==='daily'&&completedMode.date===todayStr();
+      openRank(daily?'daily':'code',daily?null:completedMode.code,'winSheet');
+    };
+    up.then(async res=>{
       const el=$('winOnline');
-      if(res.status==='ok') el.innerHTML=`${res.improved?'已上傳排行榜':'沒有超過你這題的最高分'} · 總分 ${numOf(res.total)} · <button id="winRank">看這題排名</button>`;
+      if(!isCurrent()) return;
+      if(weekly){
+        el.textContent=res.status==='closed'?'本週已結束':res.status==='ok'?(res.improved?'已更新你這關的最好成績':'沒有超過你這關的最好成績'):'成績上傳失敗，請檢查網路或登入狀態';
+      }
+      else if(res.status==='ok') el.textContent=`${res.improved?'已上傳排行榜':'沒有超過你這題的最高分'} · 總分 ${numOf(res.total)}`;
       else if(res.status==='guest') el.innerHTML=Online.failed?'排行榜只在 GitHub 版網頁可以用':'<button id="winLogin">登入</button>後，成績才會上排行榜';
       else el.textContent='成績上傳失敗，請檢查網路';
-      const wr=$('winRank'); if(wr) wr.onclick=()=>{ $('rankSheet').dataset.back='winSheet'; openRank(mode.type==='daily'?'daily':'code',mode.code); };
       const wl=$('winLogin'); if(wl) wl.onclick=openAcct;
+      const {rows,myId,status}=await loadWinPodium(completedMode);
+      if(isCurrent()) showWinPodium(rows,myId,status);
     });
-    $('winCat').innerHTML=trophy?TROPHY_SVG:dogSVG(dogCfg(0),{cls:''});
-    $('winCat').classList.toggle('gold',!!trophy);
-    $('winTitle').textContent=trophy?`獲得第 ${trophy} 座獎杯！`:'全部就位！';
+    $('winMonthly').hidden=!monthly;
+    $('winMonthly').innerHTML=monthly?monthlyPreview(monthly)+`本月全勤！獲得 ${esc(monthly.n)}`:'';
+    $('winTitle').textContent=weekly?`週賽第 ${mode.lvl} 關完成`:trophy?`獲得第 ${trophy} 座獎杯！`:'全部就位！';
+    if(trophy) $('winTitle').insertAdjacentHTML('afterbegin',TROPHY_SVG);
     $('winSub').textContent=trophy?`第 ${trophy} 章（第 ${mode.level-CHAPTER+1}–${mode.level} 關）全部完成`:
-      mode.type==='level'?`第 ${mode.level} 關完成`:mode.type==='daily'?'今天的每日挑戰完成了':`${P.n}×${P.n} ${DIFF_NAME[mode.diff]} 完成`;
-    $('winStars').innerHTML=[1,2,3].map(k=>STAR_SVG.replace('<svg',`<svg class="${k<=starRes.got?'':'off'}"`)).join('')+`<small>${starRes.gain?`+${starRes.gain} 顆星星`:'這關的星星已經拿過了'}</small>`;
+      mode.type==='level'?`第 ${mode.level} 關完成`:mode.type==='daily'?`${dailyDateLabel(mode.date)} 的每日挑戰完成了 · ${dailyDescription(mode.date)}`:`${P.n}×${P.n} ${DIFF_NAME[mode.diff]} 完成`;
+    $('winStars').innerHTML=[1,2,3].map(k=>STAR_SVG.replace('<svg',`<svg class="${k<=starRes.got?'':'off'}"`)).join('')+(starRes.gain?`<small>+${starRes.gain} 顆星星</small>`:'');
     $('winChips').innerHTML=`<span>${ic('clock')}${fmt(elapsed)}</span><span>${ic('heart')}錯 ${mistakes}</span><span>${ic('bulb')}提示 ${hintsUsed}</span>`;
     $('winBest').innerHTML=isBest?'<span class="newbest">新紀錄！</span>':`<div class="sub" style="margin-top:10px">最佳紀錄 ${fmt(prev)}</div>`;
-    $('wShare').parentElement.hidden=!lastRec;
-    $('btnNext').innerHTML=ic('play')+(mode.type==='level'?`下一關（第 ${mode.level+1} 關）`:mode.type==='daily'?'去關卡模式':'再來一題');
+    $('wShare').hidden=!lastRec;
+    $('btnReplay').hidden=weekly;
+    $('btnNext').innerHTML=ic('play')+(weekly?'回週賽列表':mode.type==='level'?`第 ${mode.level+1} 關`:mode.type==='daily'?'去關卡模式':'再來一題');
     openSheet('winSheet');
+    $('winBody').scrollTop=0;
   },trophy?1300:1000);
 }
-function lose(){ finished=true; Sound.play('lose'); setTimeout(()=>openSheet('loseSheet'),600); }
+function lose(){
+  finished=true; Sound.play('lose');
+  $('btnRetry').innerHTML=mode.type==='weekly'?ic('map')+'回週賽列表':ic('restart')+'重新挑戰';
+  setTimeout(()=>openSheet('loseSheet'),600);
+}
 
 /* ===================== 觸控／滑鼠 ===================== */
 function idxAt(x,y){const el=document.elementFromPoint(x,y);const c=el&&el.closest('.cell');return c&&boardEl.contains(c)?+c.dataset.i:null;}
@@ -2190,11 +2454,14 @@ boardEl.addEventListener('pointerup',()=>{
 
 /* ===================== 首頁與設定 ===================== */
 function refreshHome(){
+  refreshWeeklySubtitle();
   const lvl=save.level, n=levelSize(lvl);
   $('playText').textContent=`開始第 ${lvl} 關`;
   $('playChip').textContent=lvl<=MAX_LEVEL?`${n}×${n} · ${DIFF_NAME[levelTier(lvl)]}`:'10×10 隨機';
-  const d=todayStr(), done=save.daily[d]!=null;
-  $('dailySub').textContent=`${+d.slice(5,7)}/${+d.slice(8)} · 8×8 普通`+(done?` · ${fmt(save.daily[d])}`:'');
+  const d=todayStr(), done=dailyCompleted(d);
+  $('dailyRule').textContent=dailyDescription(d);
+  const days=dailyMonthDays(d.slice(0,7));
+  $('dailySub').textContent=`${dailyDateLabel(d)} · ${dailyDescription(d)} · 本月 ${days.filter(dailyCompleted).length}/${days.length}`;
   $('dailyDone').hidden=!done;
   const cleared=Math.min(lvl-1,MAX_LEVEL);
   $('roomSub').innerHTML=`⭐ ${starBalance()} 顆星星 · 可放 ${dogSlots()} 隻狗`;
@@ -2260,7 +2527,7 @@ function playCode(){
 }
 
 $('btnPlay').onclick=()=>startGame({type:'level',level:save.level});
-$('btnDaily').onclick=()=>startGame({type:'daily',date:todayStr()});
+$('btnDaily').onclick=openDaily;
 $('btnLevels').onclick=()=>{ renderLevels(); openSheet('levelSheet'); const c=$('lvCur'); if(c) c.scrollIntoView({block:'center'}); };
 $('levelClose').onclick=()=>{closeSheet('levelSheet');Sound.play('shut');};
 $('btnFree').onclick=()=>{renderSizes();openSheet('sizeSheet');};
@@ -2274,10 +2541,13 @@ $('hbSettings').onclick=()=>{$('pauseGameBtns').hidden=true;$('pauseTitle').text
 $('btnPause').onclick=pauseGame;
 $('btnResume').onclick=resumeGame;
 $('pauseClose').onclick=()=>{ if(!$('game').hidden) resumeGame(); else {closeSheet('pauseSheet');Sound.play('shut');} };
-$('pRestart').onclick=()=>{ if(P) resetBoard(); };
+$('pRestart').onclick=()=>{ if(P&&mode.type!=='weekly') resetBoard(); };
 $('pRules').onclick=()=>{ $('rulesSheet').dataset.back='pause'; openSheet('rulesSheet'); };
 $('pHome').onclick=()=>{ clearInterval(timerId); finished=true; paused=false; closeSheet('pauseSheet'); refreshHome(); showScreen('home'); };
-$('pLevels').onclick=()=>{ clearInterval(timerId); finished=true; paused=false; closeSheet('pauseSheet'); refreshHome(); showScreen('home'); $('btnLevels').onclick(); };
+$('pLevels').onclick=()=>{
+  if(mode.type==='weekly') return returnToWeekly();
+  clearInterval(timerId); finished=true; paused=false; closeSheet('pauseSheet'); refreshHome(); showScreen('home'); $('btnLevels').onclick();
+};
 function closeRules(){ closeSheet('rulesSheet'); if($('rulesSheet').dataset.back==='pause'){ $('rulesSheet').dataset.back=''; openSheet('pauseSheet'); } else Sound.play('shut'); }
 $('rulesClose').onclick=closeRules; $('rulesOk').onclick=closeRules;
 function showRulesTab(t){
@@ -2299,10 +2569,11 @@ $('btnHint').onclick=hint;
 $('btnClear').onclick=clearX;
 $('btnPen').onclick=()=>{ save.pen=save.pen==='cat'?'x':'cat'; persist(); renderPen(); Sound.play('click'); setMsg(save.pen==='cat'?'現在點一下＝放狗（長按＝打叉）':'現在點一下＝打叉（點兩下或長按＝放狗）'); };
 $('codeChip').onclick=copyCode;
-$('btnRetry').onclick=resetBoard;
-$('btnReplay').onclick=()=>{ if(mode.type==='free') startGame({type:'free',size:mode.n,diff:mode.diff}); else resetBoard(); };
+$('btnRetry').onclick=()=>mode.type==='weekly'?returnToWeekly():resetBoard();
+$('btnReplay').onclick=()=>{ if(mode.type==='free') startGame({type:'free',size:mode.n,diff:mode.diff}); else if(mode.type!=='weekly') resetBoard(); };
 $('btnNext').onclick=()=>{
-  if(mode.type==='free'||mode.type==='code') startGame({type:'free',size:mode.n,diff:mode.diff});
+  if(mode.type==='weekly') returnToWeekly();
+  else if(mode.type==='free'||mode.type==='code') startGame({type:'free',size:mode.n,diff:mode.diff});
   else if(mode.type==='level') startGame({type:'level',level:Math.min(mode.level+1,save.level)});
   else startGame({type:'level',level:save.level});
 };
@@ -2314,7 +2585,7 @@ document.querySelectorAll('.backdrop').forEach(b=>b.addEventListener('click',e=>
   if(e.target!==b) return;
   if(b.id==='pauseSheet') $('pauseClose').onclick();
   else if(b.id==='rulesSheet') closeRules();
-  else if(b.id==='sizeSheet'||b.id==='statsSheet'||b.id==='levelSheet'){ closeSheet(b.id); Sound.play('shut'); }
+  else if(b.id==='sizeSheet'||b.id==='statsSheet'||b.id==='levelSheet'||b.id==='dailySheet'){ closeSheet(b.id); Sound.play('shut'); }
 }));
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(!$('pauseSheet').hidden) $('pauseClose').onclick(); else if(!$('game').hidden&&!anySheetOpen()) pauseGame(); } });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&!$('game').hidden&&!finished&&!paused) pauseGame(); });
@@ -2384,36 +2655,45 @@ Online.init=function(){
       const app=appM.initializeApp(FB_CONFIG);
       Online.A=authM; Online.F=fsM; Online.auth=authM.getAuth(app); Online.db=fsM.getFirestore(app);
       Online.ready=true;
-      authM.onAuthStateChanged(Online.auth,async u=>{
-        const tok=Online.authTok=(Online.authTok||0)+1;   // 帳號切換時，舊的讀取結果作廢
-        Online.user=u; Online.me=null; Friends.out=new Map(); Friends.inc=new Map(); Friends.ok=false; Friends.err=''; updateFriendBadge();
-        if(u){
-          if(save.owner&&save.owner!==u.uid){ clearProg(); persist(); if(typeof refreshHome==='function') refreshHome(); }
-          let me;
-          try{ const s=await fsM.getDoc(fsM.doc(Online.db,'players',u.uid));
-            me=s.exists()?s.data():{name:u.displayName||'玩家',total:0,solved:0,best:{}}; }
-          catch(e){ me={name:u.displayName||'玩家',total:0,solved:0,best:{}}; }
-          if(tok!==Online.authTok||!Online.user||Online.user.uid!==u.uid) return;
-          Online.me=me; Online.me.best=Online.me.best||{};
-          save.owner=u.uid; persist();
-          await syncProg();
-          if(tok!==Online.authTok) return;
-          ensureFriendCode(); loadLinks();
-        }
-        renderAcct();
+      authM.onAuthStateChanged(Online.auth,u=>{
+        Online.profileTask=loadAccount(u,fsM);
       });
     }catch(e){ Online.failed=true; }
     renderAcct();
   })();
   return Online._p;
 };
+async function loadAccount(u,fsM){
+  Online.authKnown=true; Online.profileError=false;
+  const tok=Online.authTok=(Online.authTok||0)+1;   // 帳號切換時，舊的讀取結果作廢
+  Online.user=u; Online.me=null; Friends.out=new Map(); Friends.inc=new Map(); Friends.ok=false; Friends.err=''; updateFriendBadge();
+  if(u){
+    let me;
+    try{ const s=await fsM.getDoc(fsM.doc(Online.db,'players',u.uid));
+      me=s.exists()?s.data():{name:u.displayName||'玩家',total:0,solved:0,best:{}}; }
+    catch(e){
+      if(tok===Online.authTok){ Online.profileError=true; renderAcct(); }
+      return;
+    }
+    if(tok!==Online.authTok||!Online.user||Online.user.uid!==u.uid) return;
+    if(save.owner&&save.owner!==u.uid){ clearProg(); refreshHome(); }
+    Online.me=me; Online.me.best=Online.me.best||{};
+    save.owner=u.uid; persist();
+    await syncProg();
+    if(tok!==Online.authTok) return;
+    ensureFriendCode(); loadLinks();
+  }
+  renderAcct();
+}
 async function doRegister(nick,pw){
   const {A,F}=Online; nick=nick.trim();
   const cred=await A.createUserWithEmailAndPassword(Online.auth,nickEmail(nick),pw);
   await A.updateProfile(cred.user,{displayName:nick});
-  const me={name:nick,total:0,solved:0,best:{},prog:progOf(save),fcode:friendCode(cred.user.uid)};
-  await F.setDoc(F.doc(Online.db,'players',cred.user.uid),{...me,updated:F.serverTimestamp()},{merge:true});
-  Online.me=me; save.owner=cred.user.uid; persist(); renderAcct();
+  await Online.profileTask;
+  if(Online.user?.uid!==cred.user.uid||!Online.me) throw {code:'auth/network-request-failed'};
+  await F.setDoc(F.doc(Online.db,'players',cred.user.uid),{name:nick,total:Online.me.total||0,fcode:friendCode(cred.user.uid),updated:F.serverTimestamp()},{merge:true});
+  if(Online.user?.uid===cred.user.uid&&Online.me) Online.me.name=nick;
+  renderAcct();
 }
 // 進度同步：登入後把「這台裝置」和「雲端」的進度合併（關卡取較遠、時間取較快），兩邊都存成合併後的結果
 function progOf(s){ const sh=s.shop||{}; return {level:s.level||1,levels:s.levels||{},best:s.best||{},daily:s.daily||{},wins:s.wins||0,stars:s.stars||{},
@@ -2432,21 +2712,22 @@ async function syncProg(){
   const me=Online.me; if(!me||!Online.user) return;
   const local=progOf(save), merged=mergeProg(local,me.prog||{});
   const changedLocal=JSON.stringify(merged)!==JSON.stringify(local);
-  Object.assign(save,merged); persist();
+  Object.assign(save,merged); grantMissingMonthlyRewards(); persist();
   if(changedLocal&&typeof refreshHome==='function'){ refreshHome(); renderRoom(); }
-  if(JSON.stringify(merged)!==JSON.stringify(me.prog||null)) await pushProg(true);
+  if(JSON.stringify(progOf(save))!==JSON.stringify(me.prog||null)) await pushProg(true);
 }
 let progTimer=0;
 function pushProg(now){
   if(!Online.ready||!Online.user||!Online.me) return Promise.resolve();
   clearTimeout(progTimer);
-  const go=async()=>{ const me=Online.me; if(!me) return; me.prog=progOf(save);
-    try{ await Online.F.setDoc(Online.F.doc(Online.db,'players',Online.user.uid),{name:me.name,total:me.total||0,prog:me.prog,updated:Online.F.serverTimestamp()},{merge:true}); }catch(e){} };
+  const me=Online.me, uid=Online.user.uid;
+  const go=async()=>{ if(me!==Online.me||uid!==Online.user?.uid) return; me.prog=progOf(save);
+    try{ await Online.F.setDoc(Online.F.doc(Online.db,'players',uid),{name:me.name,total:me.total||0,prog:me.prog,updated:Online.F.serverTimestamp()},{merge:true}); }catch(e){} };
   if(now) return go();
   return new Promise(r=>{ progTimer=setTimeout(()=>go().then(r),800); });
 }
 async function doLogin(nick,pw){ await Online.A.signInWithEmailAndPassword(Online.auth,nickEmail(nick),pw); }
-async function doLogout(){ await Online.A.signOut(Online.auth); clearProg(); save.owner=null; persist(); refreshHome(); if(typeof renderRoom==='function') try{ renderRoom(); }catch(e){} }
+async function doLogout(){ pushProg(true); await Online.A.signOut(Online.auth); }
 
 // 過關後上傳：每一題記「最快時間」和「最高分」；總分 = 每一題最高分的加總
 async function submitRun(r){
@@ -2665,7 +2946,7 @@ function renderAcct(){
   btn.classList.toggle('in',!!inUser);
   $('acctAv').innerHTML=inUser?dogSVG((save.shop&&save.shop.dogs&&save.shop.dogs[0])||{b:'mix',f:0},{cls:''}):ic('user');
   $('acctName').textContent=inUser?Online.me.name:(Online.failed?'離線':'登入');
-  if(!$('acctSheet').hidden) renderAcctSheet();
+  if(!$('acctSheet').hidden&&!waitingForEntry) renderAcctSheet();
 }
 function renderAcctSheet(mode){
   const body=$('acctBody');
@@ -2673,7 +2954,10 @@ function renderAcctSheet(mode){
     body.innerHTML=`<div class="rank-empty">登入和排行榜只在 GitHub 版網頁可以用。<br>請用手機打開：<br><b style="color:var(--butter)">${GH_URL}</b></div>`;
     return;
   }
-  if(!Online.ready){ body.innerHTML='<div class="rank-empty">連線中…</div>'; return; }
+  if(!Online.authKnown||(Online.user&&!Online.me)){
+    body.innerHTML=Online.profileError?'<div class="rank-empty">讀不到帳號進度，請檢查網路後再試。</div>':'<div class="rank-empty">連線中…</div>';
+    return;
+  }
   if(Online.user&&Online.me){
     const me=Online.me;
     $('acctTitle').textContent='我的帳號';
@@ -2693,7 +2977,7 @@ function renderAcctSheet(mode){
   const reg=mode==='reg'||(mode==null&&body.dataset.mode==='reg');
   body.dataset.mode=reg?'reg':'login';
   $('acctTitle').textContent=reg?'註冊新帳號':'登入';
-  body.innerHTML=`<div class="seg" style="margin-bottom:16px;grid-template-columns:1fr 1fr"><button id="tabLogin" class="${reg?'':'on'}">登入</button><button id="tabReg" class="${reg?'on':''}">註冊</button></div>
+  body.innerHTML=`<p class="hint">請先登入，大家的紀錄才會保存</p><div class="seg" style="margin-bottom:16px;grid-template-columns:1fr 1fr"><button id="tabLogin" class="${reg?'':'on'}">登入</button><button id="tabReg" class="${reg?'on':''}">註冊</button></div>
     <form class="form" id="acctForm" autocomplete="on">
       <label for="fNick">暱稱</label><input id="fNick" name="username" autocomplete="username" maxlength="10" placeholder="最多 10 個字">
       <label for="fPw">密碼</label><input id="fPw" name="password" type="password" autocomplete="${reg?'new-password':'current-password'}" minlength="6" placeholder="至少 6 個字">
@@ -2711,34 +2995,328 @@ function renderAcctSheet(mode){
     const p=nickProblem(nick); if(p){ err.textContent=p; return; }
     if(pw.length<6){ err.textContent='密碼至少要 6 個字'; return; }
     if(reg&&pw!==$('fPw2').value){ err.textContent='兩次輸入的密碼不一樣'; return; }
-    err.textContent=''; $('fGo').disabled=true; $('fGo').textContent='處理中…';
-    try{ reg?await doRegister(nick,pw):await doLogin(nick,pw); Sound.play('hint'); }
-    catch(x){ err.textContent=authMsg(x); $('fGo').disabled=false; $('fGo').textContent=reg?'註冊並登入':'登入'; }
+    const button=$('fGo');
+    err.textContent=''; button.disabled=true; button.textContent='處理中…';
+    try{
+      reg?await doRegister(nick,pw):await doLogin(nick,pw);
+      closeSheet('acctSheet'); Sound.play('hint');
+    }catch(x){
+      if(!err.isConnected){ toast(authMsg(x)); return; }
+      err.textContent=authMsg(x); button.disabled=false; button.textContent=reg?'註冊並登入':'登入';
+    }
   };
 }
 function openAcct(){ Online.init(); openSheet('acctSheet'); renderAcctSheet(); }
 
+let waitingForEntry=null;
+async function requireLogin(action){
+  if(Online.failed||Online.me) return action();
+  if(Online.authKnown&&!Online.user) return openAcct();
+  if(waitingForEntry) return;
+  const wait={};
+  waitingForEntry=wait;
+  $('acctTitle').textContent='登入';
+  $('acctBody').innerHTML='<div class="rank-empty" role="status">連線中…</div>';
+  openSheet('acctSheet');
+  let timer;
+  try{
+    await Promise.race([
+      (async()=>{
+        await Online.init();
+        if(Online.failed) return;
+        await Online.auth.authStateReady();
+        if(Online.profileError&&Online.user) Online.profileTask=loadAccount(Online.user,Online.F);
+        await Online.profileTask;
+        if(Online.profileError) throw new Error('讀不到帳號進度');
+      })(),
+      new Promise((_,reject)=>{ timer=setTimeout(reject,8000); })
+    ]);
+    if(waitingForEntry!==wait||$('acctSheet').hidden) return;
+    if(Online.failed||Online.me){
+      closeSheet('acctSheet');
+      if(Online.failed) toast('連線失敗，請檢查網路');
+      action();
+    }else openAcct();
+  }catch(e){
+    if(waitingForEntry===wait&&!$('acctSheet').hidden){
+      closeSheet('acctSheet');
+      toast('連不上網路，請檢查網路後再試');
+    }
+  }finally{
+    clearTimeout(timer);
+    if(waitingForEntry===wait) waitingForEntry=null;
+  }
+}
+function closeAccount(){
+  waitingForEntry=null;
+  closeSheet('acctSheet'); Sound.play('shut');
+}
+
+/* ----- 週賽 ----- */
+const WEEKLY_OFFLINE='週賽只在 GitHub 版網頁可以用';
+const WEEKLY_MEDALS=[['g','金盃','#f6c544'],['s','銀盃','#c9d1dc'],['b','銅盃','#d08a4e']];
+let weeklyListToken=0, weeklyStarting=false, weeklyRankWeek, weeklyRankLevel=1, weeklyRankRuns=new Map();
+function weeklyUnavailable(){ return Online.failed||!/\.github\.io$/i.test(location.hostname); }
+function refreshWeeklySubtitle(){ $('weeklySub').textContent=`每週 20 關 · 剩 ${weekDaysLeft(weekKey())} 天`; }
+function weeklyRef(week,lvl,uid){ return Online.F.doc(Online.db,'wruns',`${week}_${lvl}_${uid}`); }
+async function readWeeklyRuns(week){
+  const {F,db}=Online;
+  const snap=await F.getDocsFromServer(F.query(F.collection(db,'wruns'),F.where('week','==',week)));
+  return snap.docs.map(doc=>{
+    const r=doc.data();
+    return {uid:r.uid,name:r.name||'玩家',lvl:numOf(r.lvl),tries:numOf(r.tries),bestScore:numOf(r.bestScore),bestMs:numOf(r.bestMs)};
+  });
+}
+function weeklyLevelRows(runs,lvl){
+  return runs.filter(r=>r.lvl===lvl).sort((a,b)=>
+    Number(b.bestMs>0)-Number(a.bestMs>0)||b.bestScore-a.bestScore||a.bestMs-b.bestMs||a.uid.localeCompare(b.uid,'en'));
+}
+const emptyWeeklyCups=n=>({n,g:0,s:0,b:0});
+const weeklyCupPoints=r=>3*r.g+2*r.s+r.b;
+function summarizeWeekly(runs){
+  const players=new Map();
+  for(const r of runs){
+    if(r.bestMs<=0) continue;
+    if(!players.has(r.uid)) players.set(r.uid,{...emptyWeeklyCups(r.name),total:0});
+    players.get(r.uid).total+=r.bestScore;
+  }
+  WEEK_PLAN.forEach((_,i)=>weeklyLevelRows(runs,i+1).filter(r=>r.bestMs>0).slice(0,3).forEach((r,k)=>{
+    players.get(r.uid)[WEEKLY_MEDALS[k][0]]++;
+  }));
+  return players;
+}
+function weeklyMedal(i){
+  const [,label,color]=WEEKLY_MEDALS[i];
+  return `<span class="weekly-cup" style="background:${color}" role="img" aria-label="${label}" title="${label}"></span>`;
+}
+const weeklyMedalCounts=r=>`<span class="weekly-cups">${WEEKLY_MEDALS.map(([key],i)=>weeklyMedal(i)+r[key]).join(' ')}</span>`;
+const weeklyTime=ms=>fmt(ms)+'.'+String(ms%1000).padStart(3,'0');
+const weeklyDates=week=>`${week} ～ ${shiftWeekDate(week,6)}`;
+
+async function openWeekly(){
+  const token=++weeklyListToken, week=weekKey(), status=$('weeklyStatus'), grid=$('weeklyGrid');
+  refreshWeeklySubtitle();
+  $('weeklyDates').textContent=`${weeklyDates(week)} · 剩 ${weekDaysLeft(week)} 天`;
+  $('weeklyRank').hidden=true;
+  grid.replaceChildren();
+  status.textContent='載入中…';
+  openSheet('weeklySheet');
+  if(!weeklyUnavailable()) await Online.init();
+  if(token!==weeklyListToken||$('weeklySheet').hidden) return;
+  if(weeklyUnavailable()){ status.textContent=WEEKLY_OFFLINE; return; }
+  try{
+    await Online.auth.authStateReady();
+    if(token!==weeklyListToken||$('weeklySheet').hidden) return;
+    const uid=Online.user?.uid;
+    if(!uid){ alert('請先登入才能玩週賽'); openAcct(); return; }
+    const runs=await readWeeklyRuns(week);
+    if(token!==weeklyListToken||$('weeklySheet').hidden) return;
+    if(week!==weekKey()||uid!==Online.user?.uid) return openWeekly();
+    $('weeklyRank').hidden=false;
+    $('weeklyRank').onclick=()=>openWeeklyRank('weekly',week,1,'weeklySheet');
+    status.textContent='';
+    grid.innerHTML=WEEK_PLAN.map(([n,d],i)=>{
+      const rows=weeklyLevelRows(runs,i+1), rank=rows.findIndex(r=>r.uid===uid), mine=rows[rank];
+      const left=2-(mine?.tries||0), done=mine?.bestMs>0;
+      return `<button class="tile" data-lvl="${i+1}" ${left<=0?'disabled':''}>
+        <strong>第 ${i+1} 關 ${done&&rank<3?weeklyMedal(rank):''}</strong>
+        <span>${n}×${n} · ${DIFF_NAME[d]} · 剩 ${left} 次</span>
+        <span class="weekly-detail">${done?`最佳 ${mine.bestScore} 分 · ${weeklyTime(mine.bestMs)}`:'尚未過關'}</span>
+      </button>`;
+    }).join('');
+    grid.querySelectorAll('button:not(:disabled)').forEach(b=>{
+      const lvl=Number(b.dataset.lvl), left=2-(runs.find(r=>r.lvl===lvl&&r.uid===uid)?.tries||0);
+      b.onclick=()=>openWeeklyConfirm(week,lvl,uid,left);
+    });
+  }catch(e){
+    if(token===weeklyListToken&&!$('weeklySheet').hidden) status.textContent='讀不到週賽，請稍後再試。';
+  }
+}
+function openWeeklyConfirm(week,lvl,uid,left){
+  if(week!==weekKey()||uid!==Online.user?.uid) return openWeekly();
+  $('weeklyConfirmTitle').textContent=`週賽第 ${lvl} 關`;
+  $('weeklyConfirmText').textContent=`每關只能挑戰 2 次。按下開始就算用掉 1 次，中途離開、重新整理或輸掉都算。你這關還剩 ${left} 次。`;
+  $('weeklyNotice').textContent='';
+  $('weeklyStart').disabled=false;
+  $('weeklyStart').onclick=()=>startWeeklyAttempt(week,lvl,uid);
+  $('weeklyRecord').onclick=()=>openWeeklyRank('weeklyLevel',week,lvl,'weeklyConfirm');
+  openSheet('weeklyConfirm');
+}
+async function startWeeklyAttempt(week,lvl,uid){
+  if(weeklyStarting) return;
+  if(week!==weekKey()||uid!==Online.user?.uid) return openWeekly();
+  const {F,db}=Online, ref=weeklyRef(week,lvl,uid);
+  const buttons=['weeklyStart','weeklyCancel','weeklyRecord'].map($);
+  weeklyStarting=true;
+  buttons.forEach(b=>b.disabled=true);
+  $('weeklyNotice').textContent='正在確認挑戰次數…';
+  let exhausted=false;
+  try{
+    const profile=Online.me|| (await F.getDoc(F.doc(db,'players',uid))).data();
+    const name=profile?.name||'玩家';
+    const result=await F.runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);
+      if(week!==weekKey()||uid!==Online.user?.uid) return 'expired';
+      const tries=numOf(snap.data()?.tries);
+      if(tries>=2) return 'exhausted';
+      tx.set(ref,snap.exists()?{tries:2}:{uid,name,week,lvl,tries:1,bestScore:0,bestMs:0,at:F.serverTimestamp()},{merge:true});
+      return 'started';
+    });
+    if(result==='expired') return openWeekly();
+    if(result==='exhausted'){
+      exhausted=true;
+      $('weeklyConfirmText').textContent='你這關還剩 0 次。';
+      $('weeklyNotice').textContent='這關的挑戰次數已用完。';
+      return;
+    }
+    if(!$('weeklyConfirm').hidden&&uid===Online.user?.uid) startGame({type:'weekly',week,lvl,code:null,uid});
+  }catch(e){
+    $('weeklyNotice').textContent='連不上伺服器，這次不扣次數';
+  }finally{
+    weeklyStarting=false;
+    buttons.forEach(b=>b.disabled=false);
+    $('weeklyStart').disabled=exhausted;
+  }
+}
+async function submitWeeklyRun(run,score,ms){
+  const {F,db}=Online;
+  if(run.uid!==Online.user?.uid) return {status:'guest'};
+  const ref=weeklyRef(run.week,run.lvl,run.uid);
+  return F.runTransaction(db,async tx=>{
+    const snap=await tx.get(ref);
+    if(run.week!==weekKey()) return {status:'closed'};
+    if(!snap.exists()||run.uid!==Online.user?.uid) return {status:'error'};
+    const data=snap.data(), best=numOf(data.bestScore), time=numOf(data.bestMs);
+    const improved=score>best||(score===best&&(time===0||ms<time));
+    if(improved) tx.set(ref,{bestScore:score,bestMs:ms},{merge:true});
+    return {status:'ok',improved};
+  });
+}
+function returnToWeekly(){
+  finished=true; paused=false; goHome(); openWeekly();
+}
+$('btnWeekly').onclick=openWeekly;
+$('weeklyClose').onclick=()=>closeSheet('weeklySheet');
+$('weeklyCancel').onclick=openWeekly;
+addEventListener('focus',refreshWeeklySubtitle);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refreshWeeklySubtitle(); });
+setInterval(refreshWeeklySubtitle,60000);
+
+async function readWeeklyTrophies(currentWeek){
+  const {F,db}=Online, col=F.collection(db,'wsettle');
+  let pending=false;
+  for(let week=WEEKLY_START;week<currentWeek;week=shiftWeekDate(week,7)){
+    const ref=F.doc(col,week);
+    if((await F.getDocFromServer(ref)).exists()) continue;
+    const players=summarizeWeekly(await readWeeklyRuns(week)), cups=Object.create(null);
+    for(const [uid,{n,g,s,b}] of players) if(g+s+b>0) cups[uid]={n,g,s,b};
+    try{
+      await F.setDoc(ref,{week,cups,at:F.serverTimestamp()});
+    }catch(e){
+      if(!(await F.getDocFromServer(ref)).exists()) pending=true;
+    }
+  }
+  const snap=await F.getDocsFromServer(F.query(col,F.orderBy('week','desc'),F.limit(200))), totals=new Map();
+  for(const doc of snap.docs){
+    const data=doc.data();
+    if(data.week<WEEKLY_START||data.week>=currentWeek) continue;
+    for(const [uid,c] of Object.entries(data.cups||{})){
+      if(!totals.has(uid)) totals.set(uid,emptyWeeklyCups(c.n||'玩家'));
+      const sum=totals.get(uid);
+      for(const [key] of WEEKLY_MEDALS) sum[key]+=numOf(c[key]);
+    }
+  }
+  return {rows:[...totals].sort(([,a],[,b])=>weeklyCupPoints(b)-weeklyCupPoints(a)||b.g-a.g||b.s-a.s),pending};
+}
+
 /* ----- 排行榜面板 ----- */
-let rankTab='total', rankCode=null, rankToken=0;
-function openRank(tab,code){
+let rankTab='weekly', rankCode=null, rankToken=0;
+function openWeeklyRank(tab,week,lvl,back){
+  openRank(tab,null,back,week,lvl);
+}
+function openRank(tab,code,back='',week=weekKey(),lvl=1){
   Online.init();
-  rankCode=code||rankCode; rankTab=tab||rankTab;
+  rankCode=code||null; rankTab=tab||rankTab;
+  weeklyRankWeek=week; weeklyRankLevel=lvl; weeklyRankRuns=new Map();
+  $('rankSheet').dataset.back=back;
   openSheet('rankSheet'); renderRank();
 }
+async function renderWeeklyRank(tab,body,tok,myId){
+  const week=weeklyRankWeek;
+  if(tab==='trophies') await Online.auth.authStateReady();
+  if(tok!==rankToken) return;
+  let rows, head=weeklyDates(week), foot='';
+  if(tab==='trophies'){
+    const result=await readWeeklyTrophies(weekKey());
+    rows=result.rows;
+    head='歷週累積獎盃';
+    if(result.pending) foot='<div class="weekly-detail">部分週次尚未結算，請登入後重開獎盃榜或稍後再試。</div>';
+  }else{
+    const cache=weeklyRankRuns;
+    if(!cache.has(week)){
+      cache.set(week,readWeeklyRuns(week).catch(e=>{ cache.delete(week); throw e; }));
+    }
+    const runs=await cache.get(week);
+    if(tab==='weekly'){
+      rows=[...summarizeWeekly(runs)].sort(([,a],[,b])=>weeklyCupPoints(b)-weeklyCupPoints(a)||b.g-a.g||b.total-a.total);
+    }else{
+      const lvl=weeklyRankLevel, {n,d}=weeklyPuzzleInfo(week,lvl);
+      rows=weeklyLevelRows(runs,lvl);
+      head+=` · ${n}×${n} ${DIFF_NAME[d]}`;
+    }
+  }
+  if(tok!==rankToken) return;
+  const levelTab=tab==='weeklyLevel';
+  const levels=levelTab?`<div class="seg" id="weeklyLevels" role="group" aria-label="選擇週賽關卡">${WEEK_PLAN.map((_,i)=>
+    `<button data-lvl="${i+1}" class="${i+1===weeklyRankLevel?'on':''}" aria-pressed="${i+1===weeklyRankLevel}">第 ${i+1} 關</button>`).join('')}</div>`:'';
+  const list=levelTab?rows.map((r,i)=>{
+    const done=r.bestMs>0;
+    return weeklyRankRow(r.uid,myId,done?i+1:'—',r.name,done&&i<3?weeklyMedal(i):'',`已用 ${r.tries} 次`,
+      done?`${r.bestScore} 分<small>${weeklyTime(r.bestMs)}</small>`:'尚未過關');
+  }):rows.map(([uid,r],i)=>weeklyRankRow(uid,myId,i+1,r.n,'',weeklyMedalCounts(r),
+    `${weeklyCupPoints(r)} 盃分${tab==='weekly'?`<small>週總分 ${r.total}</small>`:''}`));
+  body.innerHTML=levels+`<div class="weekly-detail">${head}</div>`+
+    (list.length?list.join(''):'<div class="rank-empty">目前還沒有紀錄</div>')+foot;
+  if(levelTab){
+    const bar=$('weeklyLevels');
+    const active=bar.querySelector('.on');
+    bar.scrollLeft=active.offsetLeft-bar.offsetLeft-(bar.clientWidth-active.offsetWidth)/2;
+    bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{ weeklyRankLevel=Number(b.dataset.lvl); renderRank(); Sound.play('click'); });
+  }
+}
+function weeklyRankRow(uid,myId,rank,name,medal,details,value){
+  return `<div class="rk weekly-row${uid===myId?' me':''}"><span class="no">${rank}</span>
+    <span class="who">${esc(name)} ${medal}<small>${details}</small></span><span class="val">${value}</span></div>`;
+}
+async function readPuzzleRankRows(code,fromDate,fromServer=false){
+  const {F,db}=Online;
+  const query=F.query(F.collection(db,'runs'),F.where('code','==',code));
+  const snapshot=await (fromServer?F.getDocsFromServer(query):F.getDocs(query));
+  const since=fromDate?new Date(fromDate+'T00:00:00').getTime():null;
+  return snapshot.docs.map(doc=>doc.data())
+    .filter(row=>since===null||(typeof row.at?.toMillis==='function'&&row.at.toMillis()>=since))
+    .sort((a,b)=>numOf(a.bestMs)-numOf(b.bestMs));
+}
 async function renderRank(){
-  const tabs=[['total','總分榜'],['daily','今日挑戰']];
-  if(rankCode&&rankCode!==todayCode()) tabs.push(['code','這一題']);
-  if(!tabs.some(t=>t[0]===rankTab)) rankTab='total';
-  $('rankSeg').style.gridTemplateColumns=`repeat(${tabs.length},1fr)`;
+  const tabs=[['weekly','週賽'],['weeklyLevel','每關'],['trophies','獎盃榜'],['daily','今日挑戰']];
+  if(rankCode) tabs.push(['code','這一題']);
+  tabs.push(['total','總分榜']);
+  if(!tabs.some(t=>t[0]===rankTab)) rankTab='weekly';
+  const weekly=['weekly','weeklyLevel','trophies'].includes(rankTab);
   $('rankSeg').innerHTML=tabs.map(([k,v])=>`<button data-k="${k}" class="${k===rankTab?'on':''}">${v}</button>`).join('');
   $('rankSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{rankTab=b.dataset.k;renderRank();Sound.play('click');});
+  const seg=$('rankSeg'), active=seg.querySelector('.on');
+  seg.scrollLeft=active.offsetLeft-seg.offsetLeft-(seg.clientWidth-active.offsetWidth)/2;
   const body=$('rankBody'), tok=++rankToken;
+  if(weekly&&weeklyUnavailable()){ body.innerHTML=`<div class="rank-empty">${WEEKLY_OFFLINE}</div>`; return; }
   if(Online.failed){ body.innerHTML=`<div class="rank-empty">排行榜只在 GitHub 版網頁可以用。<br>請用手機打開：<br><b style="color:var(--butter)">${GH_URL}</b></div>`; return; }
   body.innerHTML='<div class="rank-empty">載入中…</div>';
   await Online.init(); if(tok!==rankToken) return;
+  if(weekly&&weeklyUnavailable()){ body.innerHTML=`<div class="rank-empty">${WEEKLY_OFFLINE}</div>`; return; }
   if(!Online.ready){ body.innerHTML='<div class="rank-empty">連不上排行榜，請檢查網路。</div>'; return; }
   const {F}=Online, myId=Online.user&&Online.user.uid;
   try{
+    if(weekly) return await renderWeeklyRank(rankTab,body,tok,myId);
     let rows=[], head='';
     if(rankTab==='total'){
       const q=F.query(F.collection(Online.db,'players'),F.orderBy('total','desc'),F.limit(50));
@@ -2746,12 +3324,10 @@ async function renderRank(){
       rows=s.docs.map(d=>({id:d.id,name:d.data().name,val:numOf(d.data().total),sub:`${numOf(d.data().solved)} 題`,av:playerAv(d.data())})).filter(r=>r.val>0).map(r=>({...r,show:r.val+' 分'}));
       head='每一題取你的最高分，全部加起來';
     }else{
-      const code=rankTab==='daily'?todayCode():rankCode;
-      const s=await F.getDocs(F.query(F.collection(Online.db,'runs'),F.where('code','==',code)));
-      const since=new Date(); since.setHours(0,0,0,0);
-      rows=s.docs.map(d=>d.data()).filter(x=>rankTab!=='daily'||(x.at&&typeof x.at.toMillis==='function'&&x.at.toMillis()>=since.getTime())).sort((a,b)=>numOf(a.bestMs)-numOf(b.bestMs)).slice(0,50)
+      const today=todayStr(), code=rankTab==='daily'?dailyCode(today):rankCode;
+      rows=(await readPuzzleRankRows(code,rankTab==='daily'?today:null)).slice(0,50)
         .map(x=>({id:x.uid,name:x.name,show:fmt(numOf(x.bestMs)),sub:`${numOf(x.bestScore)} 分`,av:dogSVG({b:'mix',f:hashStr(String(x.uid))%3},{cls:''})}));
-      head=rankTab==='daily'?`今天的題目（題號 ${fmtCode(code)}），比誰最快`:`題號 ${fmtCode(code)}，比誰最快`;
+      head=rankTab==='daily'?`今日 ${dailyDescription(today)}（題號 ${fmtCode(code)}），比誰最快`:`題號 ${fmtCode(code)}，比誰最快`;
     }
     if(tok!==rankToken) return;
     const login=myId?'':'<div class="hint" style="text-align:center;margin-top:12px;color:var(--ink-dim);font-size:13px">登入後，你的成績也會上榜。<button id="rankLogin" style="color:var(--butter);text-decoration:underline">登入／註冊</button></div>';
@@ -2765,18 +3341,108 @@ async function renderRank(){
     body.innerHTML=`<div class="rank-empty">讀不到排行榜（${esc(e.code||'錯誤')}）。<br>如果是第一次使用，可能是資料庫規則還沒設定。</div>`;
   }
 }
-function dailyCode(d){ const [y,mo,dd]=String(d).split('-').map(Number); const k=Math.floor(Date.UTC(y,mo-1,dd)/864e5); return codeOf(8,2,((k*7919+4021)%10000+10000)%10000); }
+const DAILY_ROTATION=[[10,3],[6,1],[7,2],[8,2],[8,3],[9,3],[10,3]];
+function dailyUTC(date){
+  const [y,m,d]=date.split('-').map(Number);
+  return new Date(Date.UTC(y,m-1,d));
+}
+function dailyCode(date){
+  const utc=dailyUTC(date), [n,d]=DAILY_ROTATION[utc.getUTCDay()], k=utc.getTime()/864e5;
+  return codeOf(n,d,((k*7919+4021)%10000+10000)%10000);
+}
+function dailyDescription(date){
+  const [n,d]=DAILY_ROTATION[dailyUTC(date).getUTCDay()];
+  return `${n}×${n} ${DIFF_NAME[d]}`;
+}
+const dailyDateLabel=date=>`${+date.slice(5,7)}/${+date.slice(8)}`;
+function dailyMonthDays(month){
+  const [y,m]=month.split('-').map(Number);
+  const n=new Date(Date.UTC(y,m,0)).getUTCDate();
+  return Array.from({length:n},(_,i)=>`${month}-${String(i+1).padStart(2,'0')}`);
+}
+const dailyCompleted=date=>Number.isFinite(save.daily[date]);
+function grantMonthlyReward(month){
+  const reward=MONTHLY_ACC.find(a=>a.mon===month);
+  if(!reward||!dailyMonthDays(month).every(dailyCompleted)) return;
+  const owned=shopData().owned, key='a:'+reward.id;
+  if(owned[key]!=null) return;
+  owned[key]=0;
+  return reward;
+}
+function grantMissingMonthlyRewards(){
+  for(const {mon} of MONTHLY_ACC) grantMonthlyReward(mon);
+}
+function monthlyPreview(reward){
+  return dogSVG({...dogCfg(0),neck:reward.id},{full:true});
+}
+let calendarMonth;
+function openDaily(){
+  calendarMonth=todayStr().slice(0,7);
+  renderDaily();
+  openSheet('dailySheet');
+}
+function shiftDailyMonth(offset){
+  const [y,m]=calendarMonth.split('-').map(Number);
+  calendarMonth=new Date(Date.UTC(y,m-1+offset,1)).toISOString().slice(0,7);
+  renderDaily();
+}
+function renderDaily(){
+  const today=todayStr(), current=today.slice(0,7), first=DAILY_START.slice(0,7);
+  calendarMonth=calendarMonth<first?first:calendarMonth;
+  const days=dailyMonthDays(calendarMonth).filter(date=>date>=DAILY_START);
+  const reward=MONTHLY_ACC.find(a=>a.mon===calendarMonth);
+  const obtained=reward&&owns('a:'+reward.id);
+  $('dailyMonth').textContent=`${calendarMonth.slice(0,4)} 年 ${+calendarMonth.slice(5)} 月`;
+  $('dailyPrev').disabled=calendarMonth<=first;
+  $('dailyNext').disabled=calendarMonth>=current;
+  $('dailyReward').innerHTML=(reward?monthlyPreview(reward):'')+
+    `<div><b>本月獎勵：${reward?reward.n:'敬請期待'}</b><br>已完成 ${days.filter(dailyCompleted).length} / ${days.length}${obtained?' · 已獲得':''}</div>`;
+  const weekdays=[...'日一二三四五六'].map(day=>`<span>${day}</span>`).join('');
+  $('dailyGrid').innerHTML=weekdays+'<span></span>'.repeat(dailyUTC(days[0]).getUTCDay())+days.map(date=>{
+    const done=dailyCompleted(date), future=date>today, isToday=date===today;
+    const playable=calendarMonth===current&&!future&&!done;
+    const label=done?`✓ ${fmt(save.daily[date])}`:future?'未來':isToday?'今天':playable?'可補玩':'未完成';
+    const [n]=DAILY_ROTATION[dailyUTC(date).getUTCDay()];
+    return `<button type="button" class="daily-cell${done?' done':''}${future?' future':''}${isToday?' today':''}" data-date="${date}" ${playable?'':'disabled'} ${isToday?'aria-current="date"':''}>
+      <b>${+date.slice(8)}</b><small>${n}×${n}</small><small>${label}</small></button>`;
+  }).join('');
+}
+$('dailyGrid').onclick=e=>{
+  const button=e.target.closest('button[data-date]');
+  if(!button||button.disabled) return;
+  requireLogin(()=>{
+    const date=button.dataset.date, today=todayStr();
+    if(date>=DAILY_START&&date<=today&&date.slice(0,7)===today.slice(0,7)&&!dailyCompleted(date))
+      startGame({type:'daily',date});
+    else openDaily();
+  });
+};
+$('dailyPrev').onclick=()=>shiftDailyMonth(-1);
+$('dailyNext').onclick=()=>shiftDailyMonth(1);
+$('dailyClose').onclick=()=>closeSheet('dailySheet');
 const todayCode=()=>dailyCode(todayStr());
 
 $('acctBtn').onclick=openAcct;
-$('acctClose').onclick=()=>{closeSheet('acctSheet');Sound.play('shut');};
-$('hbRank').onclick=()=>openRank('total');
+$('acctClose').onclick=closeAccount;
+$('hbRank').onclick=()=>openRank('weekly');
 $('hbFriends').onclick=openFriends;
+for(const id of ['btnPlay','btnLevels','btnDaily','btnWeekly','btnFree','btnRoom','hbFriends','hbStats']){
+  const button=$(id), action=button.onclick;
+  button.onclick=()=>requireLogin(action);
+}
 $('friendClose').onclick=()=>{closeSheet('friendSheet');Sound.play('shut');};
 $('profClose').onclick=closeProfile;
-function closeRank(){ closeSheet('rankSheet'); const back=$('rankSheet').dataset.back; $('rankSheet').dataset.back=''; if(back) openSheet(back); else Sound.play('shut'); }
+function closeRank(){
+  rankToken++;
+  closeSheet('rankSheet');
+  const back=$('rankSheet').dataset.back;
+  $('rankSheet').dataset.back='';
+  if(back==='weeklySheet'&&weeklyRankWeek!==weekKey()) openWeekly();
+  else if(back) openSheet(back);
+  else Sound.play('shut');
+}
 $('rankClose').onclick=closeRank;
-$('acctSheet').addEventListener('click',e=>{ if(e.target===$('acctSheet')){ closeSheet('acctSheet'); Sound.play('shut'); } });
+$('acctSheet').addEventListener('click',e=>{ if(e.target===$('acctSheet')) closeAccount(); });
 $('rankSheet').addEventListener('click',e=>{ if(e.target===$('rankSheet')) closeRank(); });
 setTimeout(()=>Online.init(),300);
 renderAcct();
@@ -2899,9 +3565,10 @@ $('rpNext').onclick=()=>{ if(!replay||!P) return; rpPause(); rpStep(); };
 $('rpPrev').onclick=()=>{ if(!replay||!P) return; rpPause(); rpGo(replay.k-1); };
 $('rpSpeed').onclick=()=>{ if(!replay) return; replay.speed=replay.speed===1?2:replay.speed===2?4:1; rpRender(); if(replay.playing){ clearTimeout(replay.timer); rpLoop(); } };
 $('rpSeek').oninput=()=>{ if(!replay||!P) return; const k=+$('rpSeek').value; rpPause(); rpGo(k); };
-$('rpTry').onclick=()=>{ const c=replay&&replay.code; exitReplay(); if(c) startGame({type:'code',code:c}); };
+$('rpTry').onclick=()=>requireLogin(()=>{ const c=replay&&replay.code; if(c){ exitReplay(); startGame({type:'code',code:c}); } });
 $('rpHome').onclick=()=>{ exitReplay(); goHome(); };
 
+grantMissingMonthlyRewards(); persist();
 refreshHome(); refreshToggles(); showScreen('home');
 { const R=parseReplay(); if(R&&R.bad){ try{ history.replaceState(null,'',location.pathname); }catch(e){} setTimeout(()=>alert('這個重播連結不完整或已損壞，請朋友重新分享一次。'),300); } else if(R) startReplay(R); }
 </script>
