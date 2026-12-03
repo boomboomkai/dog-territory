@@ -666,9 +666,69 @@
   #home .home-challenges .t1{font-size:16px}
   #home .home-challenges .t2{font-size:12px;white-space:normal}
   #dailyDone{display:block;width:max-content;margin-top:2px;font-size:10px;padding:1px 6px}
-  #weeklyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 6px}
-  #weeklyGrid .tile{display:grid;gap:4px;padding:10px 12px;min-width:0;font-size:14px}
-  #weeklyGrid button:disabled{cursor:default;transform:none}
+  #weeklySheet{padding:0;background:#20182a;backdrop-filter:none;animation:none}
+  .weekly-map-shell{width:min(100%,480px);height:100%;display:flex;flex-direction:column;
+    background:#382a42;box-shadow:0 0 36px #100d16aa}
+  .weekly-map-head{z-index:1;flex:none;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 10px;
+    color:#402c39;background:linear-gradient(#fff4d9,#efd7bb);border-radius:0 0 20px 20px;
+    box-shadow:0 4px 0 #a77b6a,0 8px 16px #20182a66}
+  .weekly-map-bar,.weekly-map-meta{display:flex;align-items:center;gap:8px}
+  .weekly-map-bar h2{font-size:clamp(16px,4.5vw,21px);margin:0;flex:1;line-height:1.1}
+  .weekly-map-bar button,.weekly-map-meta strong{border-radius:12px;background:#fff8e7;
+    color:inherit;box-shadow:0 2px 0 #c5a089,inset 0 1px 0 white}
+  #weeklyClose{display:grid;place-items:center;width:40px;height:38px;padding:0}
+  #weeklyClose svg{width:20px;height:20px}
+  #weeklyRank{background:var(--butter);min-height:38px;padding:4px 9px;font-size:13px}
+  .weekly-map-meta{margin-top:7px;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums}
+  .weekly-map-meta strong{padding:4px 7px;text-align:center;flex:1}
+  #weeklyStatus{margin:0}
+  #weeklyStatus:not(:empty){padding:12px;text-align:center}
+  #weeklyScroll{flex:1;min-height:0;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;touch-action:pan-y}
+  #weeklyMap{position:relative;isolation:isolate;display:flow-root;container-type:inline-size;
+    background:#69b7ba url('assets/weekly/pond.webp') center/100% auto repeat-y;
+    --upper-bank:max(112px,27cqw);--lower-bank:max(48px,15cqw)}
+  .weekly-bank,.weekly-water{background-size:100% auto;background-repeat:no-repeat;pointer-events:none}
+  .weekly-bank{height:var(--upper-bank);background-image:var(--weekly-upper);background-color:#86aa61}
+  .weekly-bank.end{height:var(--lower-bank);background-image:var(--weekly-lower)}
+  .weekly-water{position:absolute;inset:var(--upper-bank) 0 var(--lower-bank);
+    z-index:-1;background-image:var(--weekly-water);background-repeat:repeat-y}
+  .weekly-home{position:relative;height:100%}
+  .weekly-house,.weekly-bowl{position:absolute;bottom:3px;object-fit:contain}
+  .weekly-house{height:100%;width:auto;left:50%;transform:translateX(-58%)}
+  .weekly-bowl{width:clamp(36px,12%,58px);height:auto;left:59%;bottom:0}
+  .weekly-stop{position:relative;height:100px}
+  .weekly-stone,.weekly-party{position:absolute;left:var(--x,50%);transform:translateX(-50%)}
+  .weekly-stone{top:29px;width:clamp(112px,35%,156px);height:76px;padding:8px 0 18px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    background:transparent center/100% 100% no-repeat;color:#2c2231;line-height:1;
+    filter:drop-shadow(0 4px 2px #24586366)}
+  .weekly-stone.exhausted{filter:brightness(.72) saturate(.65) drop-shadow(0 4px 2px #24586366)}
+  .weekly-stone strong{font-size:23px;display:flex;align-items:center;gap:4px}
+  .weekly-stone small{font-size:11px;font-weight:700;background:#fff4deeb;border-radius:8px;padding:2px 5px}
+  .weekly-stone svg,.weekly-card svg.weekly-symbol{width:15px;height:15px}
+  .weekly-trophy{position:absolute;right:4px;top:27px;background:#544052;border-radius:12px;padding:4px;display:grid;place-items:center}
+  .weekly-map-shell .weekly-cup{background:none;width:15px;height:15px;box-shadow:none;display:inline-grid;place-items:center}
+  .weekly-party{top:2px;z-index:1;display:flex;align-items:center;gap:2px}
+  .weekly-home .weekly-party{top:auto;bottom:0;left:48%}
+  .weekly-avatar,.weekly-more{flex:none;width:34px;height:34px;padding:2px;border-radius:50%;
+    background:#fff2db;color:#4b3440;border:2px solid #c59987;box-shadow:0 2px 3px #33233766}
+  .weekly-avatar.mine{width:39px;height:39px;border:3px solid var(--butter);margin-top:-3px}
+  .weekly-avatar svg{display:block;width:100%;height:100%}
+  .weekly-more{font-size:12px;font-weight:700}
+  .weekly-card{position:absolute;z-index:3;width:min(240px,calc(100% - 16px));padding:8px;
+    overflow:auto;border:1px solid #cba991;border-radius:16px;background:#fff2db;color:#412e39;
+    box-shadow:0 4px 0 #a77b6a,0 9px 18px #20182a60}
+  .weekly-person{display:flex;align-items:center;gap:8px;padding:5px}
+  .weekly-person .weekly-avatar{display:inline-block}
+  .weekly-person strong,.weekly-person small{display:block;overflow-wrap:anywhere}
+  .weekly-person small svg{vertical-align:middle}
+  .weekly-map-shell button:focus-visible{outline:3px solid #563859;outline-offset:2px}
+  @media (orientation:landscape) and (max-height:500px){
+    .weekly-map-head{padding-bottom:6px}
+    .weekly-map-bar h2{font-size:17px}
+    .weekly-map-meta{margin-top:4px;font-size:12px}
+    #weeklyClose,#weeklyRank{min-height:32px;height:32px}
+  }
   .weekly-detail{color:var(--ink-dim);font-size:12px}
   .weekly-cup{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline:2px;box-shadow:inset 0 2px 0 #fff5}
   .weekly-cups{white-space:nowrap;font-size:12px}
@@ -678,7 +738,7 @@
   .weekly-row small{display:block;color:var(--ink-dim);font-size:12px}
   #rankSeg,#weeklyLevels{display:flex;overflow-x:auto;touch-action:pan-x;flex:none}
   #rankSeg button,#weeklyLevels button{flex:none;white-space:nowrap;min-height:40px;padding-inline:10px}
-  #weeklyConfirm .sbtns .b3d,#weeklySheet .sbtns .b3d{font-size:16px;padding:10px 12px}
+  #weeklyConfirm .sbtns .b3d{font-size:16px;padding:10px 12px}
   #weeklyStatus,#weeklyNotice{color:var(--butter);font-size:14px}
   @media (orientation:portrait) and (max-height:750px){
     #home{gap:10px}
@@ -966,12 +1026,36 @@
 </div>
 
 <div class="backdrop" id="weeklySheet" hidden>
-  <div class="sheet" role="dialog" aria-labelledby="weeklyTitle">
-    <div class="shead"><h2 id="weeklyTitle">週賽</h2><button class="ibtn" id="weeklyClose" aria-label="關閉" data-ic="close"></button></div>
-    <div id="weeklyDates"></div>
-    <div class="sbtns"><button class="b3d butter" id="weeklyRank">看週排名</button></div>
-    <div id="weeklyStatus" role="status"></div>
-    <div id="weeklyGrid"></div>
+  <div class="weekly-map-shell" role="dialog" aria-modal="true" aria-labelledby="weeklyTitle">
+    <header class="weekly-map-head">
+      <div class="weekly-map-bar">
+        <button id="weeklyClose" aria-label="返回">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 5-7 7 7 7M4 12h16"/></svg>
+        </button>
+        <h2 id="weeklyTitle">週賽 · 狗狗回家</h2>
+        <button id="weeklyRank" hidden>看週排名</button>
+      </div>
+      <div class="weekly-map-meta">
+        <span id="weeklyDates"></span>
+        <strong id="weeklyProgress">關卡 —/20</strong>
+        <strong id="weeklyPlayers">玩家 —</strong>
+      </div>
+    </header>
+    <p id="weeklyStatus" role="status"></p>
+    <div id="weeklyScroll">
+      <div id="weeklyMap" hidden>
+        <div class="weekly-bank">
+          <div class="weekly-home" id="weeklyHome">
+            <img class="weekly-house" src="assets/weekly/house.webp" alt="狗狗的家">
+            <img class="weekly-bowl" src="assets/weekly/bowl.webp" alt="">
+          </div>
+        </div>
+        <div class="weekly-water"></div>
+        <div id="weeklyRoute"></div>
+        <div class="weekly-bank end"></div>
+        <div class="weekly-card" id="weeklyCard" hidden></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1477,8 +1561,12 @@ $('icDaily').innerHTML=ic('calendar'); $('icFree').innerHTML=ic('grid'); $('play
 $('loseCat').innerHTML=catSVG(3,'');
 
 function showScreen(name){ try{ window.scrollTo(0,0); document.documentElement.scrollTop=0; document.body.scrollTop=0; }catch(e){} $('home').hidden=name!=='home'; $('game').hidden=name!=='game'; $('room').hidden=name!=='room'; $('roofs').style.display=name==='home'?'':'none'; document.querySelector('.moon').style.display=name==='home'?'':'none'; }
-function openSheet(id){ document.querySelectorAll('.backdrop').forEach(b=>b.hidden=true); $(id).hidden=false; Sound.play('open'); }
-function closeSheet(id){ $(id).hidden=true; }
+function hideSheets(){
+  if(!$('weeklySheet').hidden) stopWeeklyMap();
+  document.querySelectorAll('.backdrop').forEach(b=>b.hidden=true);
+}
+function openSheet(id){ hideSheets(); $(id).hidden=false; Sound.play('open'); }
+function closeSheet(id){ if(id==='weeklySheet') stopWeeklyMap(); $(id).hidden=true; }
 
 /* ===================== 狗狗的眼睛：電腦上盯著滑鼠游標，手機上自己東張西望 ===================== */
 const Gaze={mx:0,my:0,t:-1e9};
@@ -2145,7 +2233,7 @@ function startGame(m){
   }
   m.n=info.n; m.diff=info.d;
   $('title').textContent=title;
-  document.querySelectorAll('.backdrop').forEach(b=>b.hidden=true);
+  hideSheets();
   showScreen('game');
   $('loading').hidden=false; boardEl.style.visibility='hidden'; boardEl.innerHTML='';
   clearInterval(timerId); $('timer').textContent='0:00'; finished=true; P=null; setMsg('');
@@ -2167,7 +2255,7 @@ function recEv(type,i){
 function resetBoard(){
   const n=P.n; rec={last:performance.now(),ev:[]};
   marks=Array(n*n).fill(0); cats=new Set(); hearts=3; mistakes=0; hintsUsed=0; finished=false; paused=false;
-  document.querySelectorAll('.backdrop').forEach(b=>b.hidden=true);
+  hideSheets();
   boardEl.classList.remove('done');
   buildBoard(); renderHearts(); setMsg('');
   startT=performance.now(); elapsed=0;
@@ -2577,7 +2665,7 @@ $('btnNext').onclick=()=>{
   else if(mode.type==='level') startGame({type:'level',level:Math.min(mode.level+1,save.level)});
   else startGame({type:'level',level:save.level});
 };
-const goHome=()=>{ if(replay) exitReplay(); clearInterval(timerId); document.querySelectorAll('.backdrop').forEach(b=>b.hidden=true); refreshHome(); showScreen('home'); };
+const goHome=()=>{ if(replay) exitReplay(); clearInterval(timerId); hideSheets(); refreshHome(); showScreen('home'); };
 $('wHome').onclick=goHome; $('lHome').onclick=goHome;
 
 // 點面板外面：暫停面板＝繼續；說明／尺寸／紀錄＝關閉
@@ -3055,13 +3143,16 @@ function closeAccount(){
 /* ----- 週賽 ----- */
 const WEEKLY_OFFLINE='週賽只在 GitHub 版網頁可以用';
 const WEEKLY_MEDALS=[['g','金盃','#f6c544'],['s','銀盃','#c9d1dc'],['b','銅盃','#d08a4e']];
-let weeklyListToken=0, weeklyStarting=false, weeklyRankWeek, weeklyRankLevel=1, weeklyRankRuns=new Map();
+let weeklyMapSession, weeklyPondTask, weeklyStarting=false, weeklyRankWeek, weeklyRankLevel=1, weeklyRankRuns=new Map();
 function weeklyUnavailable(){ return Online.failed||!/\.github\.io$/i.test(location.hostname); }
 function refreshWeeklySubtitle(){ $('weeklySub').textContent=`每週 20 關 · 剩 ${weekDaysLeft(weekKey())} 天`; }
 function weeklyRef(week,lvl,uid){ return Online.F.doc(Online.db,'wruns',`${week}_${lvl}_${uid}`); }
 async function readWeeklyRuns(week){
   const {F,db}=Online;
   const snap=await F.getDocsFromServer(F.query(F.collection(db,'wruns'),F.where('week','==',week)));
+  return parseWeeklyRuns(snap);
+}
+function parseWeeklyRuns(snap){
   return snap.docs.map(doc=>{
     const r=doc.data();
     return {uid:r.uid,name:r.name||'玩家',lvl:numOf(r.lvl),tries:numOf(r.tries),bestScore:numOf(r.bestScore),bestMs:numOf(r.bestMs)};
@@ -3085,59 +3176,233 @@ function summarizeWeekly(runs){
   }));
   return players;
 }
-function weeklyMedal(i){
+function weeklyMedal(i,trophy=false){
   const [,label,color]=WEEKLY_MEDALS[i];
-  return `<span class="weekly-cup" style="background:${color}" role="img" aria-label="${label}" title="${label}"></span>`;
+  return `<span class="weekly-cup" style="${trophy?'color':'background'}:${color}" role="img" aria-label="${label}" title="${label}">${trophy?weeklySymbol('cup'):''}</span>`;
 }
 const weeklyMedalCounts=r=>`<span class="weekly-cups">${WEEKLY_MEDALS.map(([key],i)=>weeklyMedal(i)+r[key]).join(' ')}</span>`;
 const weeklyTime=ms=>fmt(ms)+'.'+String(ms%1000).padStart(3,'0');
 const weeklyDates=week=>`${week} ～ ${shiftWeekDate(week,6)}`;
 
+const weeklyStoneX=[30,55,74,55,27,41,70,65,39,25,49,74,61,34,27,54,72,50,28,53];
+function weeklySymbol(name){
+  const path=name==='cup'
+    ? 'M7 3h10v5a5 5 0 0 1-10 0V3Zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 2v6m-4 2h8'
+    : 'm5 12 4 4L19 6';
+  return `<svg class="weekly-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+function prepareWeeklyPond(){
+  if(weeklyPondTask) return weeklyPondTask;
+  const img=new Image();
+  img.src='assets/weekly/pond.webp';
+  weeklyPondTask=img.decode().then(()=>{
+    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+    const w=img.naturalWidth, h=img.naturalHeight;
+    const upper=Math.round(h*.22), lower=Math.round(h*.17);   // 實測：水面約在 21%–87%，切在水裡才不會出現草地接縫
+    function slice(name,y,height,mirror=false){
+      canvas.width=w;
+      canvas.height=height*(mirror?2:1);
+      ctx.drawImage(img,0,y,w,height,0,0,w,height);
+      if(mirror){
+        ctx.translate(0,2*height);
+        ctx.scale(1,-1);
+        ctx.drawImage(img,0,y,w,height,0,0,w,height);
+      }
+      $('weeklyMap').style.setProperty('--weekly-'+name,`url("${canvas.toDataURL()}")`);
+    }
+    slice('upper',0,upper);
+    slice('lower',h-lower,lower);
+    slice('water',upper,h-upper-lower,true);
+  }).catch(()=>{ weeklyPondTask=null; });
+  return weeklyPondTask;
+}
+function weeklyRemaining(week){
+  const hours=Math.max(0,Math.ceil((Date.parse(week)+7*WEEK_DAY_MS-TAIWAN_OFFSET-Date.now())/3600000));
+  return `剩 ${Math.floor(hours/24)} 天 ${String(hours%24).padStart(2,'0')} 小時`;
+}
+function stopWeeklyMap(){
+  const session=weeklyMapSession;
+  weeklyMapSession=null;
+  session?.unsubscribe?.();
+  clearInterval(session?.timer);
+  $('weeklyCard').hidden=true;
+}
+function weeklyMapActive(session){
+  return weeklyMapSession===session&&!$('weeklySheet').hidden;
+}
+function weeklyMapPlayers(runs,mine){
+  const players=new Map(), cups=summarizeWeekly(runs);
+  for(const r of runs){
+    if(!r.uid||!Number.isInteger(r.lvl)||r.lvl<1||r.lvl>WEEK_PLAN.length) continue;
+    if(!players.has(r.uid)) players.set(r.uid,{uid:r.uid,name:r.name,lvl:0,cleared:new Set()});
+    const player=players.get(r.uid);
+    if(r.tries>0&&r.lvl>player.lvl){ player.lvl=r.lvl; player.name=r.name; }
+    if(r.bestMs>0) player.cleared.add(r.lvl);
+  }
+  const groups=new Map();
+  for(const player of players.values()){
+    player.points=weeklyCupPoints(cups.get(player.uid)||emptyWeeklyCups(player.name));
+    const stop=player.cleared.size===WEEK_PLAN.length?'home':player.lvl;
+    if(!stop) continue;
+    if(!groups.has(stop)) groups.set(stop,[]);
+    groups.get(stop).push(player);
+  }
+  for(const group of groups.values()){
+    group.sort((a,b)=>Number(b.uid===mine)-Number(a.uid===mine)||a.uid.localeCompare(b.uid));
+  }
+  return {players,groups};
+}
+function weeklyPlayerArt(uid){
+  const profile=Friends.cache.get(uid);
+  return profile?playerAv(profile):dogSVG({b:'mix',f:hashStr(uid)%3},{cls:''});
+}
+function showWeeklyCard(anchor,players,mine){
+  const card=$('weeklyCard'), map=$('weeklyMap'), scroll=$('weeklyScroll');
+  card.innerHTML=players.map(p=>`<div class="weekly-person">
+    <span class="weekly-avatar ${p.uid===mine?'mine':''}" data-player="${esc(p.uid)}">${weeklyPlayerArt(p.uid)}</span>
+    <div><strong>${esc(p.name)}</strong><small>已過 ${p.cleared.size} 關 · ${weeklySymbol('cup')} ${p.points} 分</small></div>
+  </div>`).join('');
+  card.style.maxHeight=Math.max(0,scroll.clientHeight-16)+'px';
+  card.hidden=false;
+  const rect=anchor.getBoundingClientRect(), bounds=map.getBoundingClientRect();
+  const x=rect.left-bounds.left+rect.width/2-card.offsetWidth/2;
+  const below=rect.bottom-bounds.top+5;
+  const above=rect.top-bounds.top-card.offsetHeight-5;
+  const bottom=scroll.scrollTop+scroll.clientHeight-8-card.offsetHeight;
+  card.style.left=Math.max(8,Math.min(x,map.clientWidth-card.offsetWidth-8))+'px';
+  card.style.top=Math.max(scroll.scrollTop+8,Math.min(below<=bottom?below:above,bottom))+'px';
+}
+function renderWeeklyMap(session,runs){
+  const {week,uid}=session, route=$('weeklyRoute'), home=$('weeklyHome'), map=$('weeklyMap');
+  const {players,groups}=weeklyMapPlayers(runs,uid);
+  $('weeklyCard').hidden=true;
+  $('weeklyProgress').textContent=`關卡 ${players.get(uid)?.cleared.size||0}/20`;
+  $('weeklyPlayers').textContent=`玩家 ${[...groups.values()].reduce((n,group)=>n+group.length,0)}`;
+  function party(stop){
+    const group=groups.get(stop);
+    if(!group) return '';
+    const first=group.slice(0,3).map((p,i)=>`<button class="weekly-avatar ${p.uid===uid?'mine':''}" data-member="${i}"
+      data-player="${esc(p.uid)}" aria-label="${esc(p.name)}">${weeklyPlayerArt(p.uid)}</button>`).join('');
+    const more=group.length>3?`<button class="weekly-more" aria-label="查看此處 ${group.length} 位玩家">+${group.length-3}</button>`:'';
+    return `<div class="weekly-party" data-stop="${stop}">${first}${more}</div>`;
+  }
+  home.querySelector('.weekly-party')?.remove();
+  home.insertAdjacentHTML('beforeend',party('home'));
+  route.innerHTML=WEEK_PLAN.map(([n],i)=>{
+    const lvl=i+1, rows=weeklyLevelRows(runs,lvl), rank=rows.findIndex(r=>r.uid===uid), mine=rows[rank];
+    const left=Math.max(0,2-(mine?.tries||0)), done=mine?.bestMs>0;
+    return `<div class="weekly-stop" data-lvl="${lvl}" style="--x:${weeklyStoneX[i]}%">
+      <button class="weekly-stone${left?'':' exhausted'}" data-left="${left}" style="background-image:url(assets/weekly/stone${1+i%2}.webp)"
+        aria-label="第 ${lvl} 關，${n}×${n}，剩 ${left} 次${done?`，最佳 ${mine.bestScore} 分`:''}">
+        <strong>${lvl}${done?weeklySymbol('check'):''}</strong><small>${n}×${n}</small>
+        ${done?`<small>最佳 ${mine.bestScore} 分</small>`:''}
+        ${done&&rank<3?`<span class="weekly-trophy">${weeklyMedal(rank,true)}</span>`:''}
+      </button>${party(lvl)}
+    </div>`;
+  }).reverse().join('');
+  route.querySelectorAll('.weekly-stone').forEach(button=>{
+    button.onclick=()=>openWeeklyConfirm(week,Number(button.parentElement.dataset.lvl),uid,Number(button.dataset.left));
+  });
+  map.querySelectorAll('.weekly-party button').forEach(button=>{
+    button.onclick=()=>{
+      const key=button.parentElement.dataset.stop;
+      const group=groups.get(key==='home'?key:Number(key));
+      showWeeklyCard(button,button.dataset.member===undefined?group:[group[Number(button.dataset.member)]],uid);
+    };
+  });
+  map.hidden=false;
+  if(!session.scrolled){
+    const own=players.get(uid), scroll=$('weeklyScroll');
+    const target=own?.cleared.size===WEEK_PLAN.length?home:route.querySelector(`[data-lvl="${own?.lvl||1}"]`);
+    scroll.scrollTop=scroll.scrollTop+target.getBoundingClientRect().top-scroll.getBoundingClientRect().top-(scroll.clientHeight-target.offsetHeight)/2;
+    session.scrolled=Boolean(own)||session.authoritative;
+  }
+  for(const group of groups.values()){
+    for(const p of group){
+      if(Friends.cache.has(p.uid)||session.requested.has(p.uid)) continue;
+      session.requested.add(p.uid);
+      const {F,db}=Online;
+      F.getDoc(F.doc(db,'players',p.uid)).then(doc=>{
+        if(!doc.exists()) return;
+        if(!Friends.cache.has(p.uid)) Friends.cache.set(p.uid,doc.data());
+        if(!weeklyMapActive(session)) return;
+        map.querySelectorAll('[data-player]').forEach(avatar=>{
+          if(avatar.dataset.player===p.uid) avatar.innerHTML=weeklyPlayerArt(p.uid);
+        });
+      }).catch(()=>{});
+    }
+  }
+}
 async function openWeekly(){
-  const token=++weeklyListToken, week=weekKey(), status=$('weeklyStatus'), grid=$('weeklyGrid');
-  refreshWeeklySubtitle();
-  $('weeklyDates').textContent=`${weeklyDates(week)} · 剩 ${weekDaysLeft(week)} 天`;
-  $('weeklyRank').hidden=true;
-  grid.replaceChildren();
-  status.textContent='載入中…';
+  const week=weekKey(), status=$('weeklyStatus');
   openSheet('weeklySheet');
+  const session={week,requested:new Set(),scrolled:false,authoritative:false};
+  weeklyMapSession=session;
+  refreshWeeklySubtitle();
+  $('weeklyDates').textContent=weeklyRemaining(week);
+  $('weeklyProgress').textContent='關卡 —/20';
+  $('weeklyPlayers').textContent='玩家 —';
+  $('weeklyRank').hidden=true;
+  $('weeklyMap').hidden=true;
+  status.textContent='載入中…';
+  $('weeklyClose').focus();
   if(!weeklyUnavailable()) await Online.init();
-  if(token!==weeklyListToken||$('weeklySheet').hidden) return;
+  if(!weeklyMapActive(session)) return;
   if(weeklyUnavailable()){ status.textContent=WEEKLY_OFFLINE; return; }
   try{
     await Online.auth.authStateReady();
-    if(token!==weeklyListToken||$('weeklySheet').hidden) return;
+    if(!weeklyMapActive(session)) return;
     const uid=Online.user?.uid;
     if(!uid){ alert('請先登入才能玩週賽'); openAcct(); return; }
-    const runs=await readWeeklyRuns(week);
-    if(token!==weeklyListToken||$('weeklySheet').hidden) return;
-    if(week!==weekKey()||uid!==Online.user?.uid) return openWeekly();
-    $('weeklyRank').hidden=false;
-    $('weeklyRank').onclick=()=>openWeeklyRank('weekly',week,1,'weeklySheet');
-    status.textContent='';
-    grid.innerHTML=WEEK_PLAN.map(([n,d],i)=>{
-      const rows=weeklyLevelRows(runs,i+1), rank=rows.findIndex(r=>r.uid===uid), mine=rows[rank];
-      const left=2-(mine?.tries||0), done=mine?.bestMs>0;
-      return `<button class="tile" data-lvl="${i+1}" ${left<=0?'disabled':''}>
-        <strong>第 ${i+1} 關 ${done&&rank<3?weeklyMedal(rank):''}</strong>
-        <span>${n}×${n} · ${DIFF_NAME[d]} · 剩 ${left} 次</span>
-        <span class="weekly-detail">${done?`最佳 ${mine.bestScore} 分 · ${weeklyTime(mine.bestMs)}`:'尚未過關'}</span>
-      </button>`;
-    }).join('');
-    grid.querySelectorAll('button:not(:disabled)').forEach(b=>{
-      const lvl=Number(b.dataset.lvl), left=2-(runs.find(r=>r.lvl===lvl&&r.uid===uid)?.tries||0);
-      b.onclick=()=>openWeeklyConfirm(week,lvl,uid,left);
-    });
+    session.uid=uid;
+    const current=()=>{
+      if(!weeklyMapActive(session)) return false;
+      if(week!==weekKey()||uid!==Online.user?.uid){ openWeekly(); return false; }
+      return true;
+    };
+    if(!current()) return;
+    prepareWeeklyPond();
+    session.timer=setInterval(()=>{
+      if(current()) $('weeklyDates').textContent=weeklyRemaining(week);
+    },1000);
+    const {F,db}=Online, query=F.query(F.collection(db,'wruns'),F.where('week','==',week));
+    const receive=snap=>{
+      if(!current()) return;
+      session.authoritative=!snap.metadata?.fromCache;
+      $('weeklyRank').hidden=false;
+      $('weeklyRank').onclick=()=>openWeeklyRank('weekly',week,1,'weeklySheet');
+      status.textContent='';
+      renderWeeklyMap(session,parseWeeklyRuns(snap));
+    };
+    const fallback=async()=>{
+      if(!current()) return;
+      session.unsubscribe?.();
+      session.unsubscribe=null;
+      try{ receive(await F.getDocs(query)); }
+      catch(e){ if(current()) status.textContent='讀不到週賽，請稍後再試。'; }
+    };
+    try{
+      session.unsubscribe=F.onSnapshot(query,{includeMetadataChanges:true},receive,fallback);
+    }catch(e){ await fallback(); }
   }catch(e){
-    if(token===weeklyListToken&&!$('weeklySheet').hidden) status.textContent='讀不到週賽，請稍後再試。';
+    if(weeklyMapActive(session)) status.textContent='讀不到週賽，請稍後再試。';
   }
 }
+$('weeklySheet').addEventListener('click',e=>{
+  if(!e.target.closest('.weekly-party,.weekly-card')) $('weeklyCard').hidden=true;
+});
+$('weeklySheet').addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  if($('weeklyCard').hidden) closeSheet('weeklySheet');
+  else $('weeklyCard').hidden=true;
+});
+
 function openWeeklyConfirm(week,lvl,uid,left){
   if(week!==weekKey()||uid!==Online.user?.uid) return openWeekly();
   $('weeklyConfirmTitle').textContent=`週賽第 ${lvl} 關`;
   $('weeklyConfirmText').textContent=`每關只能挑戰 2 次。按下開始就算用掉 1 次，中途離開、重新整理或輸掉都算。你這關還剩 ${left} 次。`;
   $('weeklyNotice').textContent='';
-  $('weeklyStart').disabled=false;
+  $('weeklyStart').disabled=left<=0;
   $('weeklyStart').onclick=()=>startWeeklyAttempt(week,lvl,uid);
   $('weeklyRecord').onclick=()=>openWeeklyRank('weeklyLevel',week,lvl,'weeklyConfirm');
   openSheet('weeklyConfirm');
@@ -3437,7 +3702,8 @@ function closeRank(){
   closeSheet('rankSheet');
   const back=$('rankSheet').dataset.back;
   $('rankSheet').dataset.back='';
-  if(back==='weeklySheet'&&weeklyRankWeek!==weekKey()) openWeekly();
+  if(back==='weeklySheet') openWeekly();
+  else if(back==='weeklyConfirm'&&weeklyRankWeek!==weekKey()) openWeekly();
   else if(back) openSheet(back);
   else Sound.play('shut');
 }
@@ -3492,7 +3758,7 @@ function startReplay(R){
   replay={...R,k:0,playing:false,speed:1,timer:null};
   mode={type:'replay',code:R.code,n:R.info.n,diff:R.info.d};
   $('title').textContent=`解法重播 · ${R.info.n}×${R.info.n} · ${DIFF_NAME[R.info.d]}`;
-  document.querySelectorAll('.backdrop').forEach(b=>b.hidden=true);
+  hideSheets();
   showScreen('game'); document.body.classList.add('replaying'); $('rpBar').hidden=false;
   const nb=$('rpNote'); nb.hidden=!(R.note||R.by);
   nb.innerHTML=(R.by?`<b>${esc(R.by)}</b> 的解法`:'朋友的解法')+(R.note?`：${esc(R.note)}`:'');
