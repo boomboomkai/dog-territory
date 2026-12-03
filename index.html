@@ -685,13 +685,14 @@
   #weeklyStatus:not(:empty){padding:12px;text-align:center}
   #weeklyScroll{flex:1;min-height:0;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;touch-action:pan-y}
   #weeklyMap{position:relative;isolation:isolate;display:flow-root;container-type:inline-size;
-    background:#69b7ba url('assets/weekly/pond.webp') center/100% auto repeat-y;
-    --upper-bank:max(112px,27cqw);--lower-bank:max(48px,15cqw)}
-  .weekly-bank,.weekly-water{background-size:100% auto;background-repeat:no-repeat;pointer-events:none}
-  .weekly-bank{height:var(--upper-bank);background-image:var(--weekly-upper);background-color:#86aa61}
-  .weekly-bank.end{height:var(--lower-bank);background-image:var(--weekly-lower)}
-  .weekly-water{position:absolute;inset:var(--upper-bank) 0 var(--lower-bank);
-    z-index:-1;background-image:var(--weekly-water);background-repeat:repeat-y}
+    /* 池塘拆成五塊疊起來：上岸、下岸（水的部分已去背）、左右兩條水草（直向重複、不翻轉）、可無縫重複的水面 */
+    background:url('assets/weekly/shore-top.webp') top/100% auto no-repeat,url('assets/weekly/shore-bottom.webp') bottom/100% auto no-repeat,
+      url('assets/weekly/edge-left.webp') left top/20.84% auto repeat-y,url('assets/weekly/edge-right.webp') right 0 top 37px/20.84% auto repeat-y,
+      url('assets/weekly/water.webp') 0 0/44.45% auto repeat,#20c2c3;
+    --upper-bank:33cqw;--lower-bank:20cqw}
+  .weekly-bank{height:var(--upper-bank);pointer-events:none}
+  .weekly-bank.end{height:var(--lower-bank)}
+  .weekly-water{display:none}
   .weekly-home{position:relative;height:100%}
   .weekly-house,.weekly-bowl{position:absolute;bottom:3px;object-fit:contain}
   .weekly-house{height:100%;width:auto;left:50%;transform:translateX(-58%)}
@@ -3191,31 +3192,8 @@ function weeklySymbol(name){
     : 'm5 12 4 4L19 6';
   return `<svg class="weekly-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 }
-function prepareWeeklyPond(){
-  if(weeklyPondTask) return weeklyPondTask;
-  const img=new Image();
-  img.src='assets/weekly/pond.webp';
-  weeklyPondTask=img.decode().then(()=>{
-    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
-    const w=img.naturalWidth, h=img.naturalHeight;
-    const upper=Math.round(h*.22), lower=Math.round(h*.17);   // 實測：水面約在 21%–87%，切在水裡才不會出現草地接縫
-    function slice(name,y,height,mirror=false){
-      canvas.width=w;
-      canvas.height=height*(mirror?2:1);
-      ctx.drawImage(img,0,y,w,height,0,0,w,height);
-      if(mirror){
-        ctx.translate(0,2*height);
-        ctx.scale(1,-1);
-        ctx.drawImage(img,0,y,w,height,0,0,w,height);
-      }
-      $('weeklyMap').style.setProperty('--weekly-'+name,`url("${canvas.toDataURL()}")`);
-    }
-    slice('upper',0,upper);
-    slice('lower',h-lower,lower);
-    slice('water',upper,h-upper-lower,true);
-  }).catch(()=>{ weeklyPondTask=null; });
-  return weeklyPondTask;
-}
+// 池塘背景改成純 CSS 疊圖（見 #weeklyMap），不用再用 canvas 切圖
+function prepareWeeklyPond(){ return Promise.resolve(); }
 function weeklyRemaining(week){
   const hours=Math.max(0,Math.ceil((Date.parse(week)+7*WEEK_DAY_MS-TAIWAN_OFFSET-Date.now())/3600000));
   return `剩 ${Math.floor(hours/24)} 天 ${String(hours%24).padStart(2,'0')} 小時`;
