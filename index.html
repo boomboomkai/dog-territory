@@ -2,6 +2,8 @@
 <title>汪汪領地</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta charset="utf-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1b1733">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -341,6 +343,8 @@
   .rk.me{background:rgba(255,215,110,.12);border-radius:12px}
   .rk.me .who::after{content:"（你）";color:var(--butter);font-size:13px}
   .rank-empty{padding:28px 8px;text-align:center;color:var(--ink-dim);line-height:1.7}
+  .rank-updating{padding:8px;text-align:center;color:var(--ink-dim);font-size:12px}
+  #rankRetry{color:var(--butter);text-decoration:underline;margin-left:6px}
   #rankSheet .sheet{display:flex;flex-direction:column} #rankBody{overflow-y:auto;min-height:0}
   .winscore{margin-top:12px;font-family:var(--num);font-size:30px;font-weight:700;color:var(--butter);text-shadow:0 2px 0 rgba(0,0,0,.3)}
   .winscore small{font-family:var(--font);font-size:14px;font-weight:400;color:var(--ink-dim);margin-left:6px}
@@ -3456,9 +3460,11 @@ setInterval(refreshWeeklySubtitle,60000);
 async function readWeeklyTrophies(currentWeek){
   const {F,db}=Online, col=F.collection(db,'wsettle');
   let pending=false;
+  const settled=new Set((await F.getDocsFromServer(F.query(col,F.orderBy('week','desc'),F.limit(200)))).docs.map(d=>d.id));
   for(let week=WEEKLY_START;week<currentWeek;week=shiftWeekDate(week,7)){
     const ref=F.doc(col,week);
-    if((await F.getDocFromServer(ref)).exists()) continue;
+    if(settled.has(week)) continue;
+    settled.added=true;
     const players=summarizeWeekly(await readWeeklyRuns(week)), cups=Object.create(null);
     for(const [uid,{n,g,s,b}] of players) if(g+s+b>0) cups[uid]={n,g,s,b};
     try{
@@ -3467,7 +3473,7 @@ async function readWeeklyTrophies(currentWeek){
       if(!(await F.getDocFromServer(ref)).exists()) pending=true;
     }
   }
-  const snap=await F.getDocsFromServer(F.query(col,F.orderBy('week','desc'),F.limit(200))), totals=new Map();
+  const snap=settled.added?await F.getDocsFromServer(F.query(col,F.orderBy('week','desc'),F.limit(200))):await F.getDocs(F.query(col,F.orderBy('week','desc'),F.limit(200))), totals=new Map();
   for(const doc of snap.docs){
     const data=doc.data();
     if(data.week<WEEKLY_START||data.week>=currentWeek) continue;
@@ -3528,13 +3534,34 @@ async function renderWeeklyRank(tab,body,tok,myId){
     `${weeklyCupPoints(r)} 盃分${tab==='weekly'?`<small>週總分 ${r.total}</small>`:''}`));
   body.innerHTML=levels+`<div class="weekly-detail">${head}</div>`+
     (list.length?list.join(''):'<div class="rank-empty">目前還沒有紀錄</div>')+foot;
-  if(levelTab){
-    const bar=$('weeklyLevels');
+  bindRankBody(body);
+}
+function bindRankBody(body){
+  const rl=$('rankLogin'); if(rl) rl.onclick=openAcct;
+  body.querySelectorAll('.rk[data-uid]').forEach(el=>el.onclick=()=>openProfile(el.dataset.uid,'rankSheet'));
+  const bar=$('weeklyLevels');
+  if(bar){
     const active=bar.querySelector('.on');
-    bar.scrollLeft=active.offsetLeft-bar.offsetLeft-(bar.clientWidth-active.offsetWidth)/2;
+    if(active) bar.scrollLeft=active.offsetLeft-bar.offsetLeft-(bar.clientWidth-active.offsetWidth)/2;
     bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{ weeklyRankLevel=Number(b.dataset.lvl); renderRank(); Sound.play('click'); });
   }
 }
+/* 排行榜快取：先顯示上次的結果，背景再更新 */
+const RANK_CACHE_KEY='dtRankCache';
+function rankCacheKey(){
+  const weekly=['weekly','weeklyLevel','trophies'].includes(rankTab);
+  return [rankTab,weekly?weeklyRankWeek:'',rankTab==='weeklyLevel'?weeklyRankLevel:'',rankTab==='code'?rankCode:'',rankTab==='daily'?todayStr():''].join('|');
+}
+function rankCacheAll(){ try{ return JSON.parse(localStorage.getItem(RANK_CACHE_KEY))||{}; }catch(e){ return {}; } }
+function rankCacheGet(key){ return rankCacheAll()[key]?.h||''; }
+function rankCacheSet(key,html){
+  try{
+    const all=rankCacheAll(); all[key]={h:html,t:Date.now()};
+    const keep=Object.entries(all).sort((a,b)=>b[1].t-a[1].t).slice(0,30);
+    localStorage.setItem(RANK_CACHE_KEY,JSON.stringify(Object.fromEntries(keep)));
+  }catch(e){}
+}
+function rankLoadingNote(body,html){ const el=body.querySelector('#rankLoading'); if(el) el.innerHTML=html; return el; }
 function weeklyRankRow(uid,myId,rank,name,medal,details,value){
   return `<div class="rk weekly-row${uid===myId?' me':''}"><span class="no">${rank}</span>
     <span class="who">${esc(name)} ${medal}<small>${details}</small></span><span class="val">${value}</span></div>`;
@@ -3561,13 +3588,29 @@ async function renderRank(){
   const body=$('rankBody'), tok=++rankToken;
   if(weekly&&weeklyUnavailable()){ body.innerHTML=`<div class="rank-empty">${WEEKLY_OFFLINE}</div>`; return; }
   if(Online.failed){ body.innerHTML=`<div class="rank-empty">排行榜只在 GitHub 版網頁可以用。<br>請用手機打開：<br><b style="color:var(--butter)">${GH_URL}</b></div>`; return; }
-  body.innerHTML='<div class="rank-empty">載入中…</div>';
+  const cacheKey=rankCacheKey(), cached=rankCacheGet(cacheKey);
+  if(cached){ body.innerHTML='<div class="rank-updating" id="rankLoading">更新中…</div>'+cached; bindRankBody(body); }
+  else body.innerHTML='<div class="rank-empty" id="rankLoading">載入中…</div>';
+  const slow=setTimeout(()=>{
+    if(tok!==rankToken) return;
+    if(rankLoadingNote(body,'網路比較慢，還在載入…<button id="rankRetry">重試</button>')) $('rankRetry').onclick=()=>renderRank();
+  },8000);
+  try{ return await renderRankBody(tok,body,cacheKey,!!cached); }
+  finally{ clearTimeout(slow); }
+}
+async function renderRankBody(tok,body,cacheKey,hasCache){
+  const weekly=['weekly','weeklyLevel','trophies'].includes(rankTab);
+  const done=()=>{ if(tok===rankToken&&!body.querySelector('#rankLoading')) rankCacheSet(cacheKey,body.innerHTML); };
   await Online.init(); if(tok!==rankToken) return;
   if(weekly&&weeklyUnavailable()){ body.innerHTML=`<div class="rank-empty">${WEEKLY_OFFLINE}</div>`; return; }
-  if(!Online.ready){ body.innerHTML='<div class="rank-empty">連不上排行榜，請檢查網路。</div>'; return; }
+  if(!Online.ready){
+    if(hasCache) rankLoadingNote(body,'連不上網路，顯示的是上次的資料');
+    else body.innerHTML='<div class="rank-empty">連不上排行榜，請檢查網路。</div>';
+    return;
+  }
   const {F}=Online, myId=Online.user&&Online.user.uid;
   try{
-    if(weekly) return await renderWeeklyRank(rankTab,body,tok,myId);
+    if(weekly){ await renderWeeklyRank(rankTab,body,tok,myId); return done(); }
     let rows=[], head='';
     if(rankTab==='total'){
       const q=F.query(F.collection(Online.db,'players'),F.orderBy('total','desc'),F.limit(50));
@@ -3585,10 +3628,10 @@ async function renderRank(){
     body.innerHTML=`<div class="lvsec" style="margin-top:0">${head}</div>`+
       (rows.length?rows.map((r,i)=>`<div class="rk${r.id===myId?' me':''}" data-uid="${esc(r.id)}" role="button" tabindex="0"><span class="no">${i+1}</span><span class="acct-av">${r.av}</span><span class="who">${esc(r.name)}</span><span class="val">${r.show}</span><span class="sub2">${r.sub}</span></div>`).join('')
         :'<div class="rank-empty">還沒有人上榜，快來搶第一！</div>')+login;
-    const rl=$('rankLogin'); if(rl) rl.onclick=openAcct;
-    body.querySelectorAll('.rk[data-uid]').forEach(el=>el.onclick=()=>openProfile(el.dataset.uid,'rankSheet'));
+    bindRankBody(body); done();
   }catch(e){
     if(tok!==rankToken) return;
+    if(hasCache&&rankLoadingNote(body,'更新失敗，顯示的是上次的資料<button id="rankRetry">重試</button>')){ $('rankRetry').onclick=()=>renderRank(); return; }
     body.innerHTML=`<div class="rank-empty">讀不到排行榜（${esc(e.code||'錯誤')}）。<br>如果是第一次使用，可能是資料庫規則還沒設定。</div>`;
   }
 }
@@ -3696,7 +3739,7 @@ function closeRank(){
 $('rankClose').onclick=closeRank;
 $('acctSheet').addEventListener('click',e=>{ if(e.target===$('acctSheet')) closeAccount(); });
 $('rankSheet').addEventListener('click',e=>{ if(e.target===$('rankSheet')) closeRank(); });
-setTimeout(()=>Online.init(),300);
+Online.init();
 renderAcct();
 
 /* ===================== 分享解法、重播 ===================== */
