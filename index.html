@@ -3382,9 +3382,10 @@ $('weeklySheet').addEventListener('keydown',e=>{
 function openWeeklyConfirm(week,lvl,uid,left){
   if(week!==weekKey()||uid!==Online.user?.uid) return openWeekly();
   $('weeklyConfirmTitle').textContent=`週賽第 ${lvl} 關`;
-  $('weeklyConfirmText').textContent=`每關只能挑戰 2 次。兩次是同大小、同難度的不同題目，取比較高的分數當這關成績。按下開始就算用掉 1 次，中途離開、重新整理或輸掉都算。你這關還剩 ${left} 次。`;
+  const rule='每關只能挑戰 2 次。兩次是同大小、同難度的不同題目，取比較高的分數當這關成績。按下開始就算用掉 1 次，中途離開、重新整理或輸掉都算。';
+  $('weeklyConfirmText').textContent=rule+(left==null?'正在確認剩餘次數…':`你這關還剩 ${left} 次。`);
   $('weeklyNotice').textContent='';
-  $('weeklyStart').disabled=left<=0;
+  $('weeklyStart').disabled=left!=null&&left<=0;
   $('weeklyStart').onclick=()=>startWeeklyAttempt(week,lvl,uid);
   $('weeklyRecord').onclick=()=>openWeeklyRank('weeklyLevel',week,lvl,'weeklyConfirm');
   openSheet('weeklyConfirm');
@@ -3446,9 +3447,16 @@ async function weeklyNextLevel(){
   const {week,lvl,uid}=mode;
   if(lvl>=WEEK_PLAN.length||week!==weekKey()||uid!==Online.user?.uid) return returnToWeekly();
   finished=true; paused=false; goHome();
-  let left=2;
-  try{ left=Math.max(0,2-numOf((await Online.F.getDoc(weeklyRef(week,lvl+1,uid))).data()?.tries)); }catch(e){}
-  openWeeklyConfirm(week,lvl+1,uid,left);
+  openWeeklyConfirm(week,lvl+1,uid,null);
+  let left;
+  try{ left=Math.max(0,2-numOf((await Online.F.getDoc(weeklyRef(week,lvl+1,uid))).data()?.tries)); }catch(e){ return; }
+  if($('weeklyConfirm').hidden||$('weeklyConfirmTitle').textContent!==`週賽第 ${lvl+1} 關`||weeklyStarting) return;
+  openWeeklyConfirmLeft(left);
+}
+function openWeeklyConfirmLeft(left){
+  const t=$('weeklyConfirmText');
+  t.textContent=t.textContent.replace('正在確認剩餘次數…',`你這關還剩 ${left} 次。`);
+  $('weeklyStart').disabled=left<=0;
 }
 $('btnWeekly').onclick=openWeekly;
 $('weeklyClose').onclick=()=>closeSheet('weeklySheet');
