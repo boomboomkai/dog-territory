@@ -762,7 +762,8 @@
   .weekly-detail{color:var(--ink-dim);font-size:12px}
   .weekly-cup{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline:2px;box-shadow:inset 0 2px 0 #fff5}
   .weekly-cups{white-space:nowrap;font-size:12px}
-  .weekly-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto}
+  .weekly-row{display:grid;grid-template-columns:30px 32px minmax(0,1fr) auto}
+  .rank-av{display:inline-grid;place-items:center;flex:none}
   .weekly-row .who{overflow-wrap:anywhere}
   .weekly-row .val{text-align:right}
   .weekly-row small{display:block;color:var(--ink-dim);font-size:12px}
@@ -3340,7 +3341,8 @@ async function loadWeeklyBadges(){
   return weeklyBadgeTasks.get(key);
 }
 function weeklyBadgedName(uid,name){
-  return `<span class="name-text">${name}</span><span class="weekly-badge-slot" data-badge-uid="${esc(uid)}"></span>`;
+  /* 徽章只畫在頭像右下角，名字旁不再重複顯示 */
+  return `<span class="name-text">${name}</span>`;
 }
 function officialBadges(uid){
   const official=weeklyBadges||readCachedWeeklyBadges();
@@ -3816,6 +3818,7 @@ async function renderWeeklyRank(tab,body,tok,myId){
 function bindRankBody(body){
   const rl=$('rankLogin'); if(rl) rl.onclick=openAcct;
   refreshWeeklyBadgeSlots(body);
+  fillRankAvatars(body);
   body.querySelectorAll('.rk[data-uid]').forEach(el=>el.onclick=()=>openProfile(el.dataset.uid,'rankSheet'));
   const bar=$('weeklyLevels');
   if(bar){
@@ -3844,8 +3847,30 @@ function rankCacheSet(key,html){
   }catch(e){}
 }
 function rankLoadingNote(body,html){ const el=body.querySelector('#rankLoading'); if(el) el.innerHTML=html; return el; }
+function rankAvatarArt(uid,player){
+  return player?avatarWithBadge('<span class="acct-av">'+playerAv(player)+'</span>',uid,player.prog)
+    :'<span class="acct-av">'+dogSVG({b:'mix',f:hashStr(String(uid))%3},{cls:''})+'</span>';
+}
+function rankAvatar(uid,player){
+  const known=player||Friends.cache.get(uid);
+  return `<span class="rank-av" data-rank-av="${esc(uid)}"${known?' data-ok="1"':''}>${rankAvatarArt(uid,known)}</span>`;
+}
+/* 排行榜頭像：先畫預設狗狗，讀到玩家資料後換成他自己的狗狗 */
+function fillRankAvatars(body){
+  if(!Online.ready) return;
+  const tok=rankToken, key=rankCacheKey();
+  const jobs=[...body.querySelectorAll('.rank-av:not([data-ok])')].map(async slot=>{
+    const uid=slot.dataset.rankAv, player=await fetchPlayer(uid);
+    if(!player||!slot.isConnected) return;
+    slot.dataset.ok='1';
+    slot.innerHTML=rankAvatarArt(uid,player);
+  });
+  if(jobs.length) Promise.all(jobs).then(()=>{
+    if(body===$('rankBody')&&tok===rankToken&&!body.querySelector('#rankLoading')) rankCacheSet(key,body.innerHTML);
+  });
+}
 function weeklyRankRow(uid,myId,rank,name,medal,details,value){
-  return `<div class="rk weekly-row${uid===myId?' me':''}"><span class="no">${rank}</span>
+  return `<div class="rk weekly-row${uid===myId?' me':''}"><span class="no">${rank}</span>${rankAvatar(uid)}
     <span class="who weekly-badge-who"><span class="weekly-badged-name">${weeklyBadgedName(uid,esc(name))}${medal}</span><small>${details}</small></span><span class="val">${value}</span></div>`;
 }
 async function readPuzzleRankRows(code,fromDate,fromServer=false){
@@ -3901,19 +3926,19 @@ async function renderRankBody(tok,body,cacheKey,hasCache){
       rows=s.docs.map(d=>{
         const player=d.data(), val=numOf(player.total);
         weeklyBadgeClaims.set(d.id,{claimed:player.prog?.badges,at:Date.now()});
-        return {id:d.id,name:player.name,val,show:val+' 分',sub:`${numOf(player.solved)} 題`,av:playerAv(player),player};
+        return {id:d.id,name:player.name,val,show:val+' 分',sub:`${numOf(player.solved)} 題`,player};
       }).filter(r=>r.val>0);
       head='每一題取你的最高分，全部加起來';
     }else{
       const today=todayStr(), code=rankTab==='daily'?dailyCode(today):rankCode;
       rows=(await readPuzzleRankRows(code,rankTab==='daily'?today:null)).slice(0,50)
-        .map(x=>({id:x.uid,name:x.name,show:fmt(numOf(x.bestMs)),sub:`${numOf(x.bestScore)} 分`,av:dogSVG({b:'mix',f:hashStr(String(x.uid))%3},{cls:''})}));
+        .map(x=>({id:x.uid,name:x.name,show:fmt(numOf(x.bestMs)),sub:`${numOf(x.bestScore)} 分`}));
       head=rankTab==='daily'?`今日 ${dailyDescription(today)}（題號 ${fmtCode(code)}），比誰最快`:`題號 ${fmtCode(code)}，比誰最快`;
     }
     if(tok!==rankToken) return;
     const login=myId?'':'<div class="hint" style="text-align:center;margin-top:12px;color:var(--ink-dim);font-size:13px">登入後，你的成績也會上榜。<button id="rankLogin" style="color:var(--butter);text-decoration:underline">登入／註冊</button></div>';
     body.innerHTML=`<div class="lvsec" style="margin-top:0">${head}</div>`+
-      (rows.length?rows.map((r,i)=>`<div class="rk${r.id===myId?' me':''}" data-uid="${esc(r.id)}" role="button" tabindex="0"><span class="no">${i+1}</span>${r.player?avatarWithBadge('<span class="acct-av">'+r.av+'</span>',r.id,r.player.prog):'<span class="acct-av">'+r.av+'</span>'}<span class="who weekly-badge-who"><span class="weekly-badged-name">${weeklyBadgedName(r.id,esc(r.name))}</span></span><span class="val">${r.show}</span><span class="sub2">${r.sub}</span></div>`).join('')
+      (rows.length?rows.map((r,i)=>`<div class="rk${r.id===myId?' me':''}" data-uid="${esc(r.id)}" role="button" tabindex="0"><span class="no">${i+1}</span>${rankAvatar(r.id,r.player)}<span class="who weekly-badge-who"><span class="weekly-badged-name">${rankTab==='total'?`<span class="name-text">${esc(r.name)}</span>`:weeklyBadgedName(r.id,esc(r.name))}</span></span><span class="val">${r.show}</span><span class="sub2">${r.sub}</span></div>`).join('')
         :'<div class="rank-empty">還沒有人上榜，快來搶第一！</div>')+login;
     bindRankBody(body); done();
   }catch(e){
