@@ -560,7 +560,7 @@
     .tool .knob{width:52px;height:52px;border-radius:18px}
     #home{display:grid;max-width:880px;grid-template-columns:1fr 1fr;column-gap:28px;row-gap:10px;align-content:center;padding-top:max(56px,env(safe-area-inset-top,0px))}
     #home .hero{grid-column:1;grid-row:1 / span 6;margin:0}
-    #home>button:not(.acct),#home .homebar{grid-column:2}
+    #home>button:not(.acct):not(.mailbtn),#home .homebar{grid-column:2}
     #home .tile{padding:10px 14px} #home .tile .bub{width:40px;height:40px}
     #home .b3d{padding:12px 18px;font-size:18px}
     #home .homebar{margin-top:0}
@@ -763,6 +763,28 @@
     #home .home-challenges{grid-row:3}
     #home>#btnRoom{grid-row:4}
   }
+  #mailBtn{position:absolute;top:max(10px,env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:2}
+  #mailBadge{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 4px;border-radius:12px;
+    background:#de3d59;color:white;font:700 12px/20px var(--num);text-align:center;box-shadow:0 2px 0 #912a46}
+  #mailSheet .sheet{display:flex;flex-direction:column;overflow:hidden}
+  #mailAll{align-self:flex-end;margin-bottom:10px}
+  #mailList{display:grid;gap:10px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 7px}
+  .mail-item.tile{display:block;padding:12px 14px;cursor:default;overflow-wrap:anywhere}
+  .mail-item.claimed{opacity:.65}
+  .mail-head,.mail-actions,.mail-prizes,.mail-stars{display:flex;align-items:center;gap:8px}
+  .mail-head{justify-content:space-between}
+  .mail-head time,.mail-actions>span{font-size:13px;color:var(--ink-dim);flex:none}
+  .mail-text{margin:6px 0;font-size:14px;white-space:pre-wrap}
+  .mail-actions{justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+  .mail-prizes{flex-wrap:wrap}
+  .mail-stars svg,#roomSub .home-star{width:16px;height:16px;vertical-align:-3px;flex:none}
+  .mail-dog{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--glass)}
+  .mail-dog svg{width:42px;height:42px}
+  #mailAll,.mail-actions .b3d,#winMail{font-size:13px;padding:7px 12px;min-height:36px}
+  #mailAll:disabled{opacity:.5;cursor:default}
+  @media (max-height:450px) and (orientation:landscape){
+    #mailSheet .sheet{width:min(560px,100%);padding:10px 16px}
+  }
 </style>
 
 
@@ -797,6 +819,7 @@
 <!-- ===================== 首頁 ===================== -->
 <main class="screen" id="home">
   <button class="acct" id="acctBtn"><span class="acct-av" id="acctAv"></span><span id="acctName">登入</span></button>
+  <button class="ibtn mailbtn" id="mailBtn" type="button" aria-label="信箱"><span data-ic="mail"></span><span id="mailBadge" hidden></span></button>
   <div class="hero">
     <div class="logo" id="logo"></div>
     <h1>汪汪領地</h1>
@@ -1009,6 +1032,14 @@
   </div>
 </div>
 
+<div class="backdrop" id="mailSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mailTitle">
+    <div class="shead"><h2 id="mailTitle">信箱</h2><button class="ibtn" id="mailClose" aria-label="關閉" data-ic="close"></button></div>
+    <button class="b3d mint" id="mailAll" type="button" disabled>全部領取</button>
+    <div id="mailList"></div>
+  </div>
+</div>
+
 <div class="backdrop" id="acctSheet" hidden>
   <div class="sheet" role="dialog" aria-labelledby="acctTitle">
     <div class="shead"><h2 id="acctTitle">帳號</h2><button class="ibtn" id="acctClose" aria-label="關閉" data-ic="close"></button></div>
@@ -1199,6 +1230,7 @@ const ICON={
   play:'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
   prev:'<path d="M15 5.5l-7 6.5 7 6.5"/>', next:'<path d="M9 5.5l7 6.5-7 6.5"/>',
   share:'<path d="M12 3v12"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
   close:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   chev:'<path d="M9 6l6 6-6 6"/>',
   cross:'<path d="M7 7l10 10M17 7L7 17"/>',
@@ -1555,7 +1587,13 @@ const SAVE_KEY='cat-territory-v1';
 let save={level:1,best:{},daily:{},auto:true,wins:0,music:true,sfx:true};
 try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE_KEY))||{});}catch(e){}
 // 進度欄位（關卡、時間、星星、商店與小窩）；save.owner = 這份進度屬於哪個帳號
-function clearProg(){ save.level=1; save.levels={}; save.best={}; save.daily={}; save.wins=0; save.stars={}; save.shop={}; }
+function emptyMail(){ return {items:[],wk:'',done:[]}; }
+save.mail=mergeMail(emptyMail(),save.mail||{});
+save.bonus=save.bonus&&typeof save.bonus==='object'?save.bonus:{};
+function clearProg(){
+  save.level=1; save.levels={}; save.best={}; save.daily={}; save.wins=0; save.stars={}; save.shop={};
+  save.mail=emptyMail(); save.bonus={};
+}
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
 
 /* ===================== 畫面切換與面板 ===================== */
@@ -1659,7 +1697,7 @@ const priceOf=id=>{ const [t,k]=id.split(':');
   if(t==='d') return (DECO.find(x=>x.id===k)||{}).p; if(t==='s') return (SCENES.find(x=>x.id===k)||{}).p; };
 const owns=id=>priceOf(id)===0||shopData().owned[id]!=null;
 function starsEarned(){
-  shopData(); const st=save.stars||{}; let t=0;
+  shopData(); const st=save.stars||{}; let t=0; for(const k in save.bonus||{}) t+=save.bonus[k]||0;   // 信箱領到的星星，依信件 id 記，兩台裝置各自領也不會少算
   for(const k in st) t+=st[k];
   for(let k=1;k<save.level;k++) if(st['L'+k]==null) t+=2;   // 有星星系統以前過的關，每關算 2 顆
   return t;
@@ -2488,7 +2526,8 @@ function win(){
       if(isCurrent()) showWinPodium(rows,myId,status);
     });
     $('winMonthly').hidden=!monthly;
-    $('winMonthly').innerHTML=monthly?monthlyPreview(monthly)+`本月全勤！獲得 ${esc(monthly.n)}`:'';
+    $('winMonthly').innerHTML=monthly?monthlyPreview(monthly)+'本月全勤！獎勵已寄到信箱 <button class="b3d ghost" id="winMail" type="button">打開信箱</button>':'';
+    if(monthly) $('winMail').onclick=()=>openMail('winSheet');
     $('winTitle').textContent=weekly?`週賽第 ${mode.lvl} 關完成`:trophy?`獲得第 ${trophy} 座獎杯！`:'全部就位！';
     if(trophy) $('winTitle').insertAdjacentHTML('afterbegin',TROPHY_SVG);
     $('winSub').textContent=trophy?`第 ${trophy} 章（第 ${mode.level-CHAPTER+1}–${mode.level} 關）全部完成`:
@@ -2557,7 +2596,8 @@ function refreshHome(){
   $('dailySub').textContent=`${dailyDateLabel(d)} · ${dailyDescription(d)} · 本月 ${days.filter(dailyCompleted).length}/${days.length}`;
   $('dailyDone').hidden=!done;
   const cleared=Math.min(lvl-1,MAX_LEVEL);
-  $('roomSub').innerHTML=`⭐ ${starBalance()} 顆星星 · 可放 ${dogSlots()} 隻狗`;
+  $('roomSub').innerHTML=`${STAR_SVG.replace('<svg','<svg class="home-star"')} ${starBalance()} 顆星星 · 可放 ${dogSlots()} 隻狗`;
+  refreshMailBadge();
   $('logo').innerHTML=dogSVG(dogCfg(0),{cls:''});
   $('levelsSub').textContent=lvl>MAX_LEVEL?`🏆 5 / 5 全破！之後是隨機 10×10`:`🏆 ${trophyCount()} / 5 · 已過 ${cleared} / ${MAX_LEVEL} 關`;
 }
@@ -2775,6 +2815,7 @@ async function loadAccount(u,fsM){
     await syncProg();
     if(tok!==Online.authTok) return;
     ensureFriendCode(); loadLinks();
+    void checkOnlineMail(u.uid,tok);
   }
   renderAcct();
 }
@@ -2790,6 +2831,7 @@ async function doRegister(nick,pw){
 }
 // 進度同步：登入後把「這台裝置」和「雲端」的進度合併（關卡取較遠、時間取較快），兩邊都存成合併後的結果
 function progOf(s){ const sh=s.shop||{}; return {level:s.level||1,levels:s.levels||{},best:s.best||{},daily:s.daily||{},wins:s.wins||0,stars:s.stars||{},
+  mail:s.mail||emptyMail(),bonus:s.bonus||{},
   shop:{owned:sh.owned||{},dogs:sh.dogs||[],room:sh.room||{},scene:sh.scene||'living',t:sh.t||0}}; }
 function mergeShop(a,b){   // 買過的東西兩邊合在一起；狗狗打扮和小窩擺設用比較新的那一邊
   const nw=(b.t||0)>(a.t||0)?b:a;
@@ -2799,13 +2841,16 @@ function mergeProg(a,b){
   const maxMap=(x,y)=>{ const o={...x}; for(const k in y){ const v=y[k]; if(typeof v==='number'&&(o[k]==null||v>o[k])) o[k]=v; } return o; };
   const minMap=(x,y)=>{ const o={...x}; for(const k in y){ const v=y[k]; if(typeof v==='number'&&(o[k]==null||v<o[k])) o[k]=v; } return o; };
   return {level:Math.max(a.level||1,b.level||1),levels:minMap(a.levels||{},b.levels||{}),best:minMap(a.best||{},b.best||{}),
-    daily:minMap(a.daily||{},b.daily||{}),wins:Math.max(a.wins||0,b.wins||0),stars:maxMap(a.stars||{},b.stars||{}),shop:mergeShop(a.shop||{},b.shop||{})};
+    daily:minMap(a.daily||{},b.daily||{}),wins:Math.max(a.wins||0,b.wins||0),stars:maxMap(a.stars||{},b.stars||{}),
+    mail:mergeMail(a.mail,b.mail),bonus:maxMap(a.bonus||{},b.bonus||{}),shop:mergeShop(a.shop||{},b.shop||{})};
 }
 async function syncProg(){
   const me=Online.me; if(!me||!Online.user) return;
   const local=progOf(save), merged=mergeProg(local,me.prog||{});
   const changedLocal=JSON.stringify(merged)!==JSON.stringify(local);
-  Object.assign(save,merged); grantMissingMonthlyRewards(); persist();
+  Object.assign(save,merged); pruneMail(); grantMissingMonthlyRewards(); persist();
+  refreshMailBadge();
+  if(!$('mailSheet').hidden) renderMail();
   if(changedLocal&&typeof refreshHome==='function'){ refreshHome(); renderRoom(); }
   if(JSON.stringify(progOf(save))!==JSON.stringify(me.prog||null)) await pushProg(true);
 }
@@ -3181,6 +3226,15 @@ function summarizeWeekly(runs){
   }));
   return players;
 }
+function weeklyOverallRows(runs){
+  return [...summarizeWeekly(runs)].sort(([,a],[,b])=>weeklyCupPoints(b)-weeklyCupPoints(a)||b.g-a.g||b.total-a.total);
+}
+function weeklyMailReward(runs,uid){
+  if(!runs.some(r=>r.uid===uid&&r.tries>0)) return null;
+  const rank=weeklyOverallRows(runs).findIndex(([id])=>id===uid)+1;
+  const stars=[30,20,10][rank-1]||3;
+  return {stars,body:rank?`你是本週第 ${rank} 名，獲得 ${stars} 顆星星`:'感謝參加本週週賽'};
+}
 function weeklyMedal(i,trophy=false){
   const [,label,color]=WEEKLY_MEDALS[i];
   return `<span class="weekly-cup" style="${trophy?'color':'background'}:${color}" role="img" aria-label="${label}" title="${label}">${trophy?weeklySymbol('cup'):''}</span>`;
@@ -3523,7 +3577,7 @@ async function renderWeeklyRank(tab,body,tok,myId){
     }
     const runs=await cache.get(week);
     if(tab==='weekly'){
-      rows=[...summarizeWeekly(runs)].sort(([,a],[,b])=>weeklyCupPoints(b)-weeklyCupPoints(a)||b.g-a.g||b.total-a.total);
+      rows=weeklyOverallRows(runs);
     }else{
       const lvl=weeklyRankLevel, {n,d}=weeklyPuzzleInfo(week,lvl);
       rows=weeklyLevelRows(runs,lvl);
@@ -3663,19 +3717,162 @@ function dailyMonthDays(month){
   return Array.from({length:n},(_,i)=>`${month}-${String(i+1).padStart(2,'0')}`);
 }
 const dailyCompleted=date=>Number.isFinite(save.daily[date]);
+/* ----- 信箱 ----- */
+function mergeMail(a={},b={}){
+  const done=new Set([...(b.done||[]),...(a.done||[])]);
+  const items=new Map();
+  for(const item of [...(a.items||[]),...(b.items||[])]){
+    if(done.has(item.id)) continue;
+    const previous=items.get(item.id);
+    if(!previous||item.claimed>previous.claimed) items.set(item.id,{...item});
+  }
+  return {items:[...items.values()],wk:(a.wk||'')>(b.wk||'')?a.wk:b.wk||'',done:[...done].slice(-200)};
+}
+function mailExpiry(item){
+  if(item.claimed>0) return item.claimed+30*WEEK_DAY_MS;
+  return Math.min(item.at+60*WEEK_DAY_MS,item.until??Infinity);
+}
+function pruneMail(now=Date.now()){
+  const expired=[], mail=save.mail;
+  mail.items=mail.items.filter(item=>{
+    if(now<mailExpiry(item)) return true;
+    expired.push(item.id);
+    return false;
+  });
+  if(!expired.length) return false;
+  mail.done=[...new Set([...mail.done,...expired])].slice(-200);
+  return true;
+}
+function addMail({id,title,body,stars=0,acc=[],...delivery}){
+  const {items,done}=save.mail;
+  if(done.includes(id)||items.some(item=>item.id===id)) return false;
+  items.push({id,title,body,stars,acc,at:Date.now(),claimed:0,...delivery});
+  return true;
+}
+let mailTimer=0, mailBack='';
+function refreshMailBadge(){
+  const badge=$('mailBadge'), now=Date.now();
+  const count=save.mail.items.filter(item=>!item.claimed&&now<mailExpiry(item)).length;
+  badge.textContent=count;
+  badge.hidden=!count;
+  $('mailBtn').setAttribute('aria-label',count?`信箱，${count} 封未領取`:'信箱');
+  clearTimeout(mailTimer);
+  const next=save.mail.items.reduce((at,item)=>Math.min(at,mailExpiry(item)),Infinity);
+  if(Number.isFinite(next)) mailTimer=setTimeout(updateMail,Math.min(2147483647,Math.max(0,next-now)));
+}
+function updateMail(changed=false){
+  if(pruneMail()||changed){
+    persist();
+    pushProg();
+  }
+  refreshMailBadge();
+  if(!$('mailSheet').hidden) renderMail();
+  if(!$('dailySheet').hidden) renderDaily();
+}
+function renderMail(){
+  const items=[...save.mail.items].sort((a,b)=>b.at-a.at);
+  $('mailAll').disabled=!items.some(item=>!item.claimed);
+  $('mailList').innerHTML=items.map(item=>{
+    const date=new Date(item.at+TAIWAN_OFFSET).toISOString().slice(0,10);
+    const previews=item.acc.map(id=>{
+      const reward=ACC.find(a=>a.id===id);
+      return reward?`<span class="mail-dog" role="img" aria-label="${esc(reward.n)}" title="${esc(reward.n)}">${monthlyPreview(reward)}</span>`:'';
+    }).join('');
+    return `<article class="tile mail-item${item.claimed?' claimed':''}">
+      <div class="mail-head"><b>${esc(item.title)}</b><time datetime="${esc(date)}">${esc(dailyDateLabel(date))}</time></div>
+      <p class="mail-text">${esc(item.body)}</p>
+      <div class="mail-actions"><div class="mail-prizes">${item.stars?`<span class="mail-stars">${STAR_SVG}${esc(item.stars)} 顆星星</span>`:''}${previews}</div>
+        ${item.claimed?'<span>已領取</span>':`<button type="button" class="b3d mint" data-mail="${esc(item.id)}">領取</button>`}</div>
+    </article>`;
+  }).join('')||'<div class="rank-empty">目前沒有信件</div>';
+}
+function openMail(back=''){
+  mailBack=back;
+  openSheet('mailSheet');
+  updateMail();
+  $('mailList').scrollTop=0;
+  $('mailClose').focus();
+}
+function closeMail(){
+  closeSheet('mailSheet');
+  if(mailBack){
+    openSheet(mailBack);
+    $('winMail')?.focus();
+  }else{
+    Sound.play('shut');
+    $('mailBtn').focus();
+  }
+  mailBack='';
+}
+function claimMail(id){
+  if(visit||(Online.user&&save.owner&&Online.user.uid!==save.owner)) return;
+  const now=Date.now();
+  const items=save.mail.items.filter(item=>!item.claimed&&now<mailExpiry(item)&&(id==null||item.id===id));
+  const owned=shopData().owned;
+  for(const item of items){
+    item.claimed=now;
+    if(item.stars>0) save.bonus[item.id]=item.stars;
+    for(const acc of item.acc) if(owned['a:'+acc]==null) owned['a:'+acc]=0;
+  }
+  updateMail(items.length>0);
+  if(items.length){
+    refreshHome();
+    refreshStars();
+    Sound.play('hint');
+  }
+}
+async function checkOnlineMail(uid,tok){
+  const active=()=>Online.authTok===tok&&Online.user?.uid===uid;
+  if(!Online.ready||Online.failed||!active()) return;
+  await Promise.allSettled([checkWeeklyMail(uid,active),checkGlobalMail(active)]);
+}
+async function checkWeeklyMail(uid,active){
+  const current=weekKey();
+  const next=save.mail.wk?shiftWeekDate(save.mail.wk,7):WEEKLY_START;
+  const first=[WEEKLY_START,next,shiftWeekDate(current,-28)].sort().at(-1);
+  for(let week=first;week<current;week=shiftWeekDate(week,7)){
+    const runs=await readWeeklyRuns(week);
+    if(!active()) return;
+    const reward=weeklyMailReward(runs,uid);
+    if(reward) addMail({id:'week:'+week,
+      title:`週賽獎勵 · ${dailyDateLabel(week)} ～ ${dailyDateLabel(shiftWeekDate(week,6))}`,...reward});
+    save.mail.wk=week;
+    updateMail(true);
+  }
+}
+async function checkGlobalMail(active){
+  const {F,db}=Online;
+  const snap=await F.getDocsFromServer(F.query(F.collection(db,'mails'),
+    F.where('until','>=',F.Timestamp.now()),F.limit(50)));
+  if(!active()) return;
+  const now=Date.now();
+  let added=false;
+  for(const doc of snap.docs){
+    const data=doc.data();
+    const from=data.from instanceof F.Timestamp?data.from.toMillis():NaN;
+    const until=data.until instanceof F.Timestamp?data.until.toMillis():NaN;
+    if(!(from<=now&&now<until)) continue;
+    const stars=Number.isFinite(data.stars)?Math.max(0,Math.min(9999,Math.trunc(data.stars))):0;
+    const acc=Array.isArray(data.acc)?[...new Set(data.acc.filter(id=>ACC.some(a=>a.id===id)))]:[];
+    const title=typeof data.title==='string'&&data.title.trim()?data.title:'系統信件';
+    const body=typeof data.body==='string'?data.body:'';
+    if(addMail({id:'g:'+doc.id,title,body,stars,acc,until})) added=true;
+  }
+  updateMail(added);
+}
+
 function grantMonthlyReward(month){
   const reward=MONTHLY_ACC.find(a=>a.mon===month);
   if(!reward||!dailyMonthDays(month).every(dailyCompleted)) return;
-  const owned=shopData().owned, key='a:'+reward.id;
-  if(owned[key]!=null) return;
-  owned[key]=0;
-  return reward;
+  if(save.shop?.owned?.['a:'+reward.id]!=null) return;
+  return addMail({id:'month:'+month,title:`${+month.slice(5)} 月全勤獎勵`,
+    body:`這個月每天都完成每日挑戰，送你 ${reward.n}！`,acc:[reward.id]}) ? reward : undefined;
 }
 function grantMissingMonthlyRewards(){
   for(const {mon} of MONTHLY_ACC) grantMonthlyReward(mon);
 }
 function monthlyPreview(reward){
-  return dogSVG({...dogCfg(0),neck:reward.id},{full:true});
+  return dogSVG({...dogCfg(0),[reward.slot]:reward.id},{full:true});
 }
 let calendarMonth;
 function openDaily(){
@@ -3694,11 +3891,12 @@ function renderDaily(){
   const days=dailyMonthDays(calendarMonth).filter(date=>date>=DAILY_START);
   const reward=MONTHLY_ACC.find(a=>a.mon===calendarMonth);
   const obtained=reward&&owns('a:'+reward.id);
+  const mailed=reward&&save.mail.items.some(item=>item.id==='month:'+calendarMonth&&!item.claimed);
   $('dailyMonth').textContent=`${calendarMonth.slice(0,4)} 年 ${+calendarMonth.slice(5)} 月`;
   $('dailyPrev').disabled=calendarMonth<=first;
   $('dailyNext').disabled=calendarMonth>=current;
   $('dailyReward').innerHTML=(reward?monthlyPreview(reward):'')+
-    `<div><b>本月獎勵：${reward?reward.n:'敬請期待'}</b><br>已完成 ${days.filter(dailyCompleted).length} / ${days.length}${obtained?' · 已獲得':''}</div>`;
+    `<div><b>本月獎勵：${reward?reward.n:'敬請期待'}</b><br>已完成 ${days.filter(dailyCompleted).length} / ${days.length}${obtained?' · 已獲得':mailed?' · 已寄到信箱':''}</div>`;
   const weekdays=[...'日一二三四五六'].map(day=>`<span>${day}</span>`).join('');
   $('dailyGrid').innerHTML=weekdays+'<span></span>'.repeat(dailyUTC(days[0]).getUTCDay())+days.map(date=>{
     const done=dailyCompleted(date), future=date>today, isToday=date===today;
@@ -3724,6 +3922,15 @@ $('dailyNext').onclick=()=>shiftDailyMonth(1);
 $('dailyClose').onclick=()=>closeSheet('dailySheet');
 const todayCode=()=>dailyCode(todayStr());
 
+$('mailBtn').onclick=()=>openMail();
+$('mailClose').onclick=closeMail;
+$('mailAll').onclick=()=>claimMail();
+$('mailList').addEventListener('click',e=>{
+  const button=e.target.closest('button[data-mail]');
+  if(button) claimMail(button.dataset.mail);
+});
+$('mailSheet').addEventListener('click',e=>{ if(e.target===$('mailSheet')) closeMail(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('mailSheet').hidden) closeMail(); });
 $('acctBtn').onclick=openAcct;
 $('acctClose').onclick=closeAccount;
 $('hbRank').onclick=()=>openRank('weekly');
@@ -3871,7 +4078,7 @@ $('rpSeek').oninput=()=>{ if(!replay||!P) return; const k=+$('rpSeek').value; rp
 $('rpTry').onclick=()=>requireLogin(()=>{ const c=replay&&replay.code; if(c){ exitReplay(); startGame({type:'code',code:c}); } });
 $('rpHome').onclick=()=>{ exitReplay(); goHome(); };
 
-grantMissingMonthlyRewards(); persist();
+pruneMail(); grantMissingMonthlyRewards(); persist();
 refreshHome(); refreshToggles(); showScreen('home');
 { const R=parseReplay(); if(R&&R.bad){ try{ history.replaceState(null,'',location.pathname); }catch(e){} setTimeout(()=>alert('這個重播連結不完整或已損壞，請朋友重新分享一次。'),300); } else if(R) startReplay(R); }
 </script>
