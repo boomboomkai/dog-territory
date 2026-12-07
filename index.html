@@ -3267,7 +3267,7 @@ const weeklyBadgeLabel=(no,rank)=>`第 ${no} 週週賽${WEEKLY_BADGE_COLORS[rank
 function weeklyBadgeSVG(no,rank){
   const [label,main,light,shade,edge]=WEEKLY_BADGE_COLORS[rank-1]||[];
   if(!label||!Number.isSafeInteger(no)||no<1) return '';
-  const tag='W'+no, tagWidth=Math.min(60,12*tag.length+6);
+  const tag='W'+no, tagWidth=Math.min(60,11*tag.length+16), textWidth=tagWidth-12;
   return `<svg class="weekly-badge" viewBox="0 0 64 64" role="img" aria-label="${weeklyBadgeLabel(no,rank)}">
     <path d="M14 11H5c0 9 5 16 14 16m23-16h9c0 9-5 16-14 16" fill="none" stroke="${shade}" stroke-width="5" stroke-linejoin="round"/>
     <path d="M22 34h12v11h-12z" fill="${shade}" stroke="${edge}" stroke-width="2"/>
@@ -3276,7 +3276,7 @@ function weeklyBadgeSVG(no,rank){
     <path d="M17 11h6v15c-4-1-6-5-6-9z" fill="${light}"/>
     <path d="M41 13v7a13 13 0 0 1-13 13c8-4 10-10 10-20z" fill="${shade}" opacity=".72"/>
     <rect x="${63-tagWidth}" y="37" width="${tagWidth}" height="25" rx="7" fill="${edge}" stroke="${light}" stroke-width="2"/>
-    <text x="${63-tagWidth/2}" y="56.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="850" font-size="${tag.length>3?16:19}" fill="white">${tag}</text>
+    <text x="${63-tagWidth/2}" y="55" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="15" textLength="${textWidth}" lengthAdjust="spacingAndGlyphs" fill="white">${tag}</text>
   </svg>`;
 }
 function readCachedWeeklyBadges(){
