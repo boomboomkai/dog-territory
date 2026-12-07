@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1b1733">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2840,10 +2843,13 @@ async function loadAccount(u,fsM){
     if(save.owner&&save.owner!==u.uid){ clearProg(); refreshHome(); }
     Online.me=me; Online.me.best=Online.me.best||{};
     save.owner=u.uid; persist();
-    await syncProg();
-    if(tok!==Online.authTok) return;
+    renderAcct();
+    // 合併進度是同步完成的；上傳合併結果的同時就開始讀好友和信箱，不用排隊等
+    const synced=syncProg();
     ensureFriendCode(); loadLinks();
     void checkOnlineMail(u.uid,tok);
+    await synced;
+    if(tok!==Online.authTok) return;
   }
   renderAcct();
 }
@@ -4105,12 +4111,13 @@ function claimMail(id){
 async function checkOnlineMail(uid,tok){
   const active=()=>Online.authTok===tok&&Online.user?.uid===uid;
   if(!Online.ready||Online.failed||!active()) return;
+  const badges=loadWeeklyBadges();   // 和週賽信同時讀
   await Promise.allSettled([
     (async()=>{
       try{ await checkWeeklyMail(uid,active); }
       finally{
         if(active()){
-          const official=await loadWeeklyBadges();
+          const official=await badges;
           if(active()) backfillWeeklyBadges(uid,official);
         }
       }
@@ -4122,8 +4129,12 @@ async function checkWeeklyMail(uid,active){
   const current=weekKey();
   const next=save.mail.wk?shiftWeekDate(save.mail.wk,7):WEEKLY_START;
   const first=[WEEKLY_START,next,shiftWeekDate(current,-28)].sort().at(-1);
-  for(let week=first;week<current;week=shiftWeekDate(week,7)){
-    const runs=await readWeeklyRuns(week);
+  const weeks=[];
+  for(let week=first;week<current;week=shiftWeekDate(week,7)) weeks.push(week);
+  const reads=weeks.map(week=>readWeeklyRuns(week));   // 各週同時讀，再依序處理
+  reads.forEach(read=>read.catch(()=>{}));
+  for(const [i,week] of weeks.entries()){
+    const runs=await reads[i];
     if(!active()) return;
     const reward=weeklyMailReward(runs,uid,week);
     if(reward) addMail({id:'week:'+week,
@@ -4248,6 +4259,18 @@ $('acctSheet').addEventListener('click',e=>{ if(e.target===$('acctSheet')) close
 $('rankSheet').addEventListener('click',e=>{ if(e.target===$('rankSheet')) closeRank(); });
 Online.init();
 renderAcct();
+/* 離線快取（只有 GitHub 版）：下次打開直接用手機裡存的版本，有新版就自動換上 */
+if('serviceWorker' in navigator&&location.hostname.endsWith('.github.io')){
+  const opened=Date.now();
+  navigator.serviceWorker.addEventListener('message',event=>{
+    if(event.data!=='dt-update') return;
+    const typing=/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'');
+    if(Date.now()-opened<10000&&!$('home').hidden&&!typing) location.reload();
+    else toast('有新版本，下次打開會自動更新');
+  });
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.ready.then(reg=>reg.active?.postMessage('dt-check')).catch(()=>{});
+}
 
 /* ===================== 分享解法、重播 ===================== */
 const SHARE_BASE=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://boomboomkai.github.io/dog-territory/';
