@@ -380,7 +380,7 @@
   .podium-place{min-width:0;--step:44px;--head:52px;font-size:13px}
   .podium-place.first{--step:62px;--head:66px}
   .podium-place.third{--step:34px}
-  .podium-avatar{height:var(--head)}
+  .podium-avatar{height:var(--head);display:grid;place-items:center}
   .podium-avatar svg{display:block;width:var(--head);height:100%;margin:auto}
   .podium-place.first .podium-avatar svg{filter:drop-shadow(0 0 7px #f7d07370)}
   .podium-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -397,6 +397,17 @@
   .weekly-badge-strip button{flex:none;padding:0;border-radius:10px}
   .weekly-badge-strip button:focus-visible{outline:2px solid var(--butter);outline-offset:2px}
   .weekly-badge-strip .weekly-badge{width:44px;height:44px}
+  .badge-avatar{position:relative;display:inline-grid;place-items:center;flex:none;vertical-align:middle}
+  .badge-avatar .avatar-badge{position:absolute;right:-2px;bottom:-2px;width:45%;min-width:16px;z-index:1;pointer-events:none}
+  .badge-avatar .avatar-badge:empty{display:none}
+  .badge-avatar .avatar-badge svg.weekly-badge{display:block;width:100%;height:auto;margin:0;filter:none}
+  .podium-avatar .badge-avatar{height:100%}
+  .weekly-avatar{overflow:visible}
+  .weekly-avatar .badge-avatar{width:100%;height:100%}
+  .weekly-badge-mail{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .weekly-badge-mail button{padding:5px 9px;color:var(--butter)}
+  .mail-badge-prize{display:inline-flex;align-items:center;gap:5px;font-size:13px;min-width:0}
+  .mail-badge-prize .weekly-badge{width:40px;height:40px;flex:none}
   .podium-place.mine .podium-name{color:var(--butter)}
   .podium-meta{display:block;line-height:1.25;font-variant-numeric:tabular-nums}
   .podium-step{display:grid;place-items:center;height:var(--step);margin-top:4px;border-radius:9px 9px 6px 6px;
@@ -832,7 +843,7 @@
 
 <!-- ===================== 首頁 ===================== -->
 <main class="screen" id="home">
-  <button class="acct" id="acctBtn"><span class="acct-av" id="acctAv"></span><span id="acctName">登入</span></button>
+  <button class="acct" id="acctBtn"><span id="acctAv"></span><span id="acctName">登入</span></button>
   <button class="ibtn mailbtn" id="mailBtn" type="button" aria-label="信箱"><span data-ic="mail"></span><span id="mailBadge" hidden></span></button>
   <div class="hero">
     <div class="logo" id="logo"></div>
@@ -1603,10 +1614,11 @@ try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE_KEY))||{});}catch(e)
 // 進度欄位（關卡、時間、星星、商店與小窩）；save.owner = 這份進度屬於哪個帳號
 function emptyMail(){ return {items:[],wk:'',done:[]}; }
 save.mail=mergeMail(emptyMail(),save.mail||{});
+save.badges=save.badges&&typeof save.badges==="object"&&!Array.isArray(save.badges)?save.badges:{};
 save.bonus=save.bonus&&typeof save.bonus==='object'?save.bonus:{};
 function clearProg(){
   save.level=1; save.levels={}; save.best={}; save.daily={}; save.wins=0; save.stars={}; save.shop={};
-  save.mail=emptyMail(); save.bonus={};
+  save.mail=emptyMail(); save.bonus={}; save.badges={};
 }
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
 
@@ -2460,7 +2472,7 @@ function renderWinPodium(rows,myId,status=''){
     const mine=row&&row.uid===myId;
     const name=row?esc(row.name||'玩家'):'虛位以待';
     return `<div class="podium-place${place===1?' first':place===3?' third':''}${mine?' mine':''}">
-      ${row?`<div class="podium-avatar" aria-hidden="true">${row.av}</div>
+      ${row?`<div class="podium-avatar" aria-hidden="true">${row.player?avatarWithBadge(row.av,row.uid,row.player.prog):row.av}</div>
         <strong class="podium-name weekly-badged-name" title="${name}">${weeklyBadgedName(row.uid,name)}</strong>
         <span class="podium-meta">${numOf(row.bestScore)} 分</span>
         <span class="podium-meta">${fmt(numOf(row.bestMs))}</span>`:status?'':`<span class="podium-name">${name}</span>`}
@@ -2483,7 +2495,7 @@ async function loadWinPodium(completedMode){
       :await readPuzzleRankRows(completedMode.code,completedMode.type==='daily'&&completedMode.date===todayStr()?completedMode.date:null,true);
     const podium=await Promise.all(rows.slice(0,3).map(async row=>{
       const player=await fetchPlayer(row.uid);
-      return {...row,name:player?.name||row.name,
+      return {...row,player,name:player?.name||row.name,
         av:player?playerAv(player):dogSVG({b:'mix',f:hashStr(String(row.uid))%3},{cls:''})};
     }));
     return {rows:podium,myId};
@@ -2846,7 +2858,7 @@ async function doRegister(nick,pw){
 }
 // 進度同步：登入後把「這台裝置」和「雲端」的進度合併（關卡取較遠、時間取較快），兩邊都存成合併後的結果
 function progOf(s){ const sh=s.shop||{}; return {level:s.level||1,levels:s.levels||{},best:s.best||{},daily:s.daily||{},wins:s.wins||0,stars:s.stars||{},
-  mail:s.mail||emptyMail(),bonus:s.bonus||{},
+  mail:s.mail||emptyMail(),bonus:s.bonus||{},badges:s.badges||{},
   shop:{owned:sh.owned||{},dogs:sh.dogs||[],room:sh.room||{},scene:sh.scene||'living',t:sh.t||0}}; }
 function mergeShop(a,b){   // 買過的東西兩邊合在一起；狗狗打扮和小窩擺設用比較新的那一邊
   const nw=(b.t||0)>(a.t||0)?b:a;
@@ -2857,7 +2869,7 @@ function mergeProg(a,b){
   const minMap=(x,y)=>{ const o={...x}; for(const k in y){ const v=y[k]; if(typeof v==='number'&&(o[k]==null||v<o[k])) o[k]=v; } return o; };
   return {level:Math.max(a.level||1,b.level||1),levels:minMap(a.levels||{},b.levels||{}),best:minMap(a.best||{},b.best||{}),
     daily:minMap(a.daily||{},b.daily||{}),wins:Math.max(a.wins||0,b.wins||0),stars:maxMap(a.stars||{},b.stars||{}),
-    mail:mergeMail(a.mail,b.mail),bonus:maxMap(a.bonus||{},b.bonus||{}),shop:mergeShop(a.shop||{},b.shop||{})};
+    mail:mergeMail(a.mail,b.mail),badges:maxMap(a.badges||{},b.badges||{}),bonus:maxMap(a.bonus||{},b.bonus||{}),shop:mergeShop(a.shop||{},b.shop||{})};
 }
 async function syncProg(){
   const me=Online.me; if(!me||!Online.user) return;
@@ -3002,7 +3014,7 @@ function friendRow(id,kind){
   const btn=kind==='incoming'?`<button class="act yes" data-ok="${esc(id)}">接受</button><button class="act" data-no="${esc(id)}">拒絕</button>`
     :kind==='friend'?`<button class="go" data-go="${esc(id)}">去小窩</button><button class="rm" data-rm="${esc(id)}" aria-label="刪除好友">${ic('trash')}</button>`
     :`<button class="act" data-cancel="${esc(id)}">取消邀請</button>`;
-  return `<div class="frow"><span class="acct-av">${d?playerAv(d):ic('user')}</span>
+  return `<div class="frow">${d?avatarWithBadge('<span class="acct-av">'+playerAv(d)+'</span>',id,pr):'<span class="acct-av">'+ic('user')+'</span>'}
     <div class="inf" data-prof="${esc(id)}"><div class="nm">${nm}</div><div class="sc">${d?`第 ${Math.max(1,pr.level|0||1)} 關 · 總分 ${d.total|0}`:''}</div></div>${btn}</div>`;
 }
 function renderFriends(){
@@ -3044,6 +3056,7 @@ async function openFriends(){
   await Online.init(); if($('friendSheet').hidden) return;
   renderFriends();
   if(Online.user&&Online.me){ await loadLinks(); if(!$('friendSheet').hidden) renderFriends(); }
+  void loadWeeklyBadges();
 }
 /* ----- 玩家資料卡（從排行榜或好友頁面點頭像打開） ----- */
 let profBack='';
@@ -3069,11 +3082,11 @@ async function openProfile(uid,back){
     else if(rel==='incoming') btn='<div class="sbtns two"><button class="b3d butter" id="pfAdd">接受邀請</button><button class="b3d ghost" id="pfDrop">拒絕</button></div>';
     else if(rel==='sent') btn='<div class="sbtns"><button class="b3d ghost" id="pfDrop">取消邀請</button></div>';
     else btn=d.noAdd?'<div class="fnote" style="text-align:center">這位玩家關閉了加好友功能</div>':`<div class="sbtns"><button class="b3d butter" id="pfAdd">${ic('users')}邀請成為好友</button></div>`;
-    body.innerHTML=`<div class="prof"><div class="big">${dogSVG(sh.dogs[0]||{b:'mix',f:0},{full:true})}</div><div class="nm">${esc(d.name||'玩家')}</div><div class="tag">${tag}</div></div>
+    body.innerHTML=`<div class="prof">${avatarWithBadge(`<span class="big">${dogSVG(sh.dogs[0]||{b:'mix',f:0},{full:true})}</span>`,uid,pr)}<div class="nm">${esc(d.name||'玩家')}</div><div class="tag">${tag}</div></div>
       <div class="pgrid"><div><b>${lv}</b><span>目前關卡</span></div><div><b>${Math.min(5,Math.floor(Math.min(cleared,MAX_LEVEL)/CHAPTER))} / 5</b><span>獎杯</span></div><div><b>${stars}</b><span>拿過的星星</span></div>
         <div><b>${d.total|0}</b><span>排行榜總分</span></div><div><b>${pr.wins|0}</b><span>完成題數</span></div><div><b>${Math.min(MAX_DOGS,1+Math.floor(cleared/10))}</b><span>小窩的狗</span></div></div>
       ${weeklyBadgeSection()}<div class="codeerr" id="pfErr"></div>${btn}`;
-    renderProfileWeeklyBadges(body,uid);
+    renderProfileWeeklyBadges(body,uid,pr);
     const run=async(fn,msg)=>{ try{ const r=await fn(); toast(typeof msg==='function'?msg(r):msg); Sound.play('hint'); draw(); }catch(x){ $('pfErr').textContent=errText(x); Sound.play('wrong'); } };
     const nm=d.name||'這位玩家';
     if($('pfLogin')) $('pfLogin').onclick=openAcct;
@@ -3098,7 +3111,8 @@ function renderAcct(){
   const btn=$('acctBtn'); if(!btn) return;
   const inUser=Online.user&&Online.me;
   btn.classList.toggle('in',!!inUser);
-  $('acctAv').innerHTML=inUser?dogSVG((save.shop&&save.shop.dogs&&save.shop.dogs[0])||{b:'mix',f:0},{cls:''}):ic('user');
+  const art=dogSVG((save.shop?.dogs||[])[0]||{b:'mix',f:0},{cls:''});
+  $('acctAv').innerHTML=inUser?avatarWithBadge('<span class="acct-av">'+art+'</span>',Online.user.uid,save):'<span class="acct-av">'+ic('user')+'</span>';
   $('acctName').textContent=inUser?Online.me.name:(Online.failed?'離線':'登入');
   if(!$('acctSheet').hidden&&!waitingForEntry) renderAcctSheet();
 }
@@ -3116,13 +3130,13 @@ function renderAcctSheet(mode){
     const me=Online.me;
     $('acctTitle').textContent='我的帳號';
     const fc=friendCode(Online.user.uid);
-    body.innerHTML=`<div class="me-card"><span class="acct-av">${dogSVG((save.shop&&save.shop.dogs&&save.shop.dogs[0])||{b:'mix',f:0},{cls:''})}</span>
+    body.innerHTML=`<div class="me-card">${avatarWithBadge('<span class="acct-av">'+dogSVG((save.shop?.dogs||[])[0]||{b:'mix',f:0},{cls:''})+'</span>',Online.user.uid,save)}
       <div><div class="nm">${esc(me.name)}</div><div class="sc">總分 <b>${numOf(me.total)}</b> · 上榜題數 ${numOf(me.solved)}</div></div></div>
       ${weeklyBadgeSection()}<div class="fcode"><div><div class="lb">我的好友代碼</div><div class="cd">${fc}</div></div><button id="fcCopy">${ic('copy')}複製</button></div>
       <div class="sbtns"><button class="b3d mint" id="acctFriends">${ic('users')}好友</button></div>
       <div class="sbtns"><button class="b3d butter" id="acctRank">${ic('podium')}看排行榜</button></div>
       <div class="sbtns"><button class="b3d ghost" id="acctOut">登出</button></div>`;
-    renderProfileWeeklyBadges(body,Online.user.uid);
+    renderProfileWeeklyBadges(body,Online.user.uid,save);
     $('acctRank').onclick=()=>openRank('total');
     $('acctFriends').onclick=()=>{ closeSheet('acctSheet'); openFriends(); };
     $('fcCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(fc); toast('已複製好友代碼 '+fc); }catch(e){ toast('複製失敗，請手動抄下代碼 '+fc); } Sound.play('click'); };
@@ -3246,11 +3260,12 @@ function summarizeWeekly(runs){
 function weeklyOverallRows(runs){
   return [...summarizeWeekly(runs)].sort(([,a],[,b])=>weeklyCupPoints(b)-weeklyCupPoints(a)||b.g-a.g||b.total-a.total);
 }
-function weeklyMailReward(runs,uid){
+function weeklyMailReward(runs,uid,week){
   if(!runs.some(r=>r.uid===uid&&r.tries>0)) return null;
   const rank=weeklyOverallRows(runs).findIndex(([id])=>id===uid)+1;
   const stars=[30,20,10][rank-1]||3;
-  return {stars,body:rank?`你是本週第 ${rank} 名，獲得 ${stars} 顆星星`:'感謝參加本週週賽'};
+  const medal=rank>=1&&rank<=3?WEEKLY_BADGE_COLORS[rank-1][0]:null;
+  return {stars,...(medal?{badge:{week,rank}}:{}),body:rank?`你是本週第 ${rank} 名，獲得 ${stars} 顆星星${medal?'和'+medal+'徽章':''}`:'感謝參加本週週賽'};
 }
 function weeklyMedal(i,trophy=false){
   const [,label,color]=WEEKLY_MEDALS[i];
@@ -3317,8 +3332,7 @@ async function loadWeeklyBadges(){
       weeklyBadges=badges;
       weeklyBadgeStamp=pending&&uid?null:{key,at:Date.now()};
       try{ localStorage.setItem(WEEKLY_BADGE_KEY,JSON.stringify([...badges])); }catch(e){}
-      updateWeeklyBadgeSlots($('rankBody'));
-      updateWeeklyBadgeSlots($('winPodium'));
+      refreshWeeklyBadgeDisplays();
       return badges;
     })().catch(()=>weeklyBadges||new Map()).finally(()=>weeklyBadgeTasks.delete(key));
     weeklyBadgeTasks.set(key,task);
@@ -3328,41 +3342,96 @@ async function loadWeeklyBadges(){
 function weeklyBadgedName(uid,name){
   return `<span class="name-text">${name}</span><span class="weekly-badge-slot" data-badge-uid="${esc(uid)}"></span>`;
 }
-function updateWeeklyBadgeSlots(body){
-  const latest=shiftWeekDate(weekKey(),-7);
-  const badges=weeklyUnavailable()?null:weeklyBadges;
-  body.querySelectorAll('.weekly-badge-slot').forEach(slot=>{
-    const badge=badges?.get(slot.dataset.badgeUid)?.find(b=>b.week===latest);
-    slot.innerHTML=badge?weeklyBadgeSVG(badge.no,badge.rank):'';
+function officialBadges(uid){
+  const official=weeklyBadges||readCachedWeeklyBadges();
+  return (official?.get(uid)||[]).filter(b=>b.week<weekKey());
+}
+function shownBadges(uid,claimed){
+  return officialBadges(uid).filter(b=>Object.hasOwn(claimed||{},b.week)).sort((a,b)=>b.no-a.no);
+}
+const claimedBadges=(uid,claimed)=>uid===Online.user?.uid&&Online.me?save.badges:claimed;
+function avatarBadgeArt(uid,claimed){
+  const badge=shownBadges(uid,claimedBadges(uid,claimed))[0];
+  return badge?weeklyBadgeSVG(badge.no,badge.rank):'';
+}
+function avatarWithBadge(avatarHTML,uid,prog){
+  const claimed=prog?.badges||{};
+  return `<span class="badge-avatar" data-avatar-uid="${esc(uid)}" data-claimed="${esc(JSON.stringify(claimed))}">${avatarHTML}<span class="avatar-badge">${avatarBadgeArt(uid,claimed)}</span></span>`;
+}
+function updateAvatarBadges(body){
+  body.querySelectorAll('.badge-avatar').forEach(avatar=>{
+    const {avatarUid,claimed}=avatar.dataset;
+    const slot=avatar.querySelector('.avatar-badge');
+    slot.innerHTML=avatarBadgeArt(avatarUid,claimed?JSON.parse(claimed):undefined);
   });
 }
+const weeklyBadgeClaims=new Map(), weeklyBadgeClaimTasks=new Map();
+function updateWeeklyBadgeSlots(body,fetchMissing=true){
+  const latest=shiftWeekDate(weekKey(),-7), missing=new Set();
+  body.querySelectorAll('.weekly-badge-slot').forEach(slot=>{
+    const uid=slot.dataset.badgeUid;
+    const official=officialBadges(uid).some(b=>b.week===latest);
+    const cached=weeklyBadgeClaims.get(uid);
+    const fresh=cached&&Date.now()-cached.at<WEEKLY_BADGE_TTL;
+    const player=Friends.cache.get(uid);
+    const claimed=claimedBadges(uid,fresh?cached.claimed:player?.prog?.badges);
+    const badge=official&&shownBadges(uid,claimed).find(b=>b.week===latest);
+    slot.innerHTML=badge?weeklyBadgeSVG(badge.no,badge.rank):'';
+    if(official&&uid!==Online.user?.uid&&!player&&!fresh) missing.add(uid);
+  });
+  if(!fetchMissing||!Online.ready) return;
+  for(const uid of missing){
+    if(!weeklyBadgeClaimTasks.has(uid)){
+      const {F,db}=Online;
+      weeklyBadgeClaimTasks.set(uid,F.getDoc(F.doc(db,'players',uid)).then(doc=>{
+        weeklyBadgeClaims.set(uid,{claimed:doc.exists()?doc.data().prog?.badges:undefined,at:Date.now()});
+      }).catch(()=>{}).finally(()=>weeklyBadgeClaimTasks.delete(uid)));
+    }
+    void weeklyBadgeClaimTasks.get(uid).then(()=>updateWeeklyBadgeSlots(body,false));
+  }
+}
 function refreshWeeklyBadgeSlots(body){
+  updateAvatarBadges(body);
   updateWeeklyBadgeSlots(body);
   if(body.querySelector('.weekly-badge-slot')) void loadWeeklyBadges();
 }
-function weeklyBadgeSection(){
-  return '<section class="profile-weekly-badges"><h3>週賽徽章</h3><div class="weekly-badge-content"><p>載入中…</p></div></section>';
+function refreshWeeklyBadgeDisplays(){
+  updateAvatarBadges(document);
+  updateWeeklyBadgeSlots($('rankBody'),!$('rankSheet').hidden);
+  updateWeeklyBadgeSlots($('winPodium'),!$('winSheet').hidden);
+  $('profBody').querySelector('.weekly-badge-content')?.drawBadges?.();
+  $('acctBody').querySelector('.weekly-badge-content')?.drawBadges?.();
 }
-function renderProfileWeeklyBadges(body,uid){
+function weeklyBadgeSection(){
+  return '<section class="profile-weekly-badges"><h3>週賽徽章</h3><div class="weekly-badge-content"></div></section>';
+}
+function renderProfileWeeklyBadges(body,uid,prog){
   const content=body.querySelector('.weekly-badge-content');
-  let shown;
-  const draw=map=>{
+  let last;
+  const draw=()=>{
     if(!content.isConnected) return;
-    const badges=(map.get(uid)||[]).filter(b=>b.week<weekKey());
-    const signature=JSON.stringify(badges);
-    if(signature===shown) return;
-    shown=signature;
+    const claimed=claimedBadges(uid,prog?.badges), badges=shownBadges(uid,claimed);
+    const mine=uid===Online.user?.uid&&Online.me;
+    const unclaimed=mine?officialBadges(uid).length-badges.length:0;
+    const signature=JSON.stringify([badges,unclaimed]);
+    if(signature===last) return;
+    last=signature;
     content.innerHTML=badges.length
       ?`<div class="weekly-badge-strip">${badges.map(({no,rank})=>`<button type="button">${weeklyBadgeSVG(no,rank)}</button>`).join('')}</div><p role="status"></p>`
       :'<p>還沒有週賽徽章</p>';
-    content.querySelectorAll('button').forEach((button,i)=>{
+    content.querySelectorAll('.weekly-badge-strip button').forEach((button,i)=>{
       const {no,rank,week}=badges[i];
       button.onclick=()=>{
         content.querySelector('[role="status"]').textContent=`第 ${no} 週週賽 · ${WEEKLY_BADGE_COLORS[rank-1][0]}（${dailyDateLabel(week)} ～ ${dailyDateLabel(shiftWeekDate(week,6))}）`;
       };
     });
+    if(unclaimed){
+      content.insertAdjacentHTML('beforeend',`<p class="weekly-badge-mail">有 ${unclaimed} 枚徽章在信箱等你領取<button type="button" data-badge-mail>打開信箱</button></p>`);
+      content.querySelector('[data-badge-mail]').onclick=()=>openMail(body.closest('.backdrop').id);
+    }
   };
-  if(!weeklyUnavailable()&&weeklyBadges) draw(weeklyBadges);
+  content.drawBadges=draw;
+  draw();
   void loadWeeklyBadges().then(draw);
 }
 const weeklyMedalCounts=r=>`<span class="weekly-cups">${WEEKLY_MEDALS.map(([key],i)=>weeklyMedal(i)+r[key]).join(' ')}</span>`;
@@ -3415,8 +3484,8 @@ function weeklyMapPlayers(runs,mine){
   return {players,groups};
 }
 function weeklyPlayerArt(uid){
-  const profile=Friends.cache.get(uid);
-  return profile?playerAv(profile):dogSVG({b:'mix',f:hashStr(uid)%3},{cls:''});
+  const profile=uid===Online.user?.uid&&Online.me?{prog:save}:Friends.cache.get(uid);
+  return profile?avatarWithBadge(playerAv(profile),uid,profile.prog):dogSVG({b:'mix',f:hashStr(uid)%3},{cls:''});
 }
 function showWeeklyCard(anchor,players,mine){
   const card=$('weeklyCard'), map=$('weeklyMap'), scroll=$('weeklyScroll');
@@ -3435,6 +3504,7 @@ function showWeeklyCard(anchor,players,mine){
   card.style.top=Math.max(scroll.scrollTop+8,Math.min(below<=bottom?below:above,bottom))+'px';
 }
 function renderWeeklyMap(session,runs){
+  void loadWeeklyBadges();
   const {week,uid}=session, route=$('weeklyRoute'), home=$('weeklyHome'), map=$('weeklyMap');
   const {players,groups}=weeklyMapPlayers(runs,uid);
   $('weeklyCard').hidden=true;
@@ -3481,7 +3551,7 @@ function renderWeeklyMap(session,runs){
   }
   for(const group of groups.values()){
     for(const p of group){
-      if(Friends.cache.has(p.uid)||session.requested.has(p.uid)) continue;
+      if(p.uid===Online.user?.uid||Friends.cache.has(p.uid)||session.requested.has(p.uid)) continue;
       session.requested.add(p.uid);
       const {F,db}=Online;
       F.getDoc(F.doc(db,'players',p.uid)).then(doc=>{
@@ -3766,7 +3836,8 @@ function rankCacheSet(key,html){
   try{
     const content=document.createElement('template');
     content.innerHTML=html;
-    content.content.querySelectorAll('.weekly-badge-slot').forEach(slot=>slot.replaceChildren());
+    content.content.querySelectorAll('.weekly-badge-slot,.avatar-badge').forEach(slot=>slot.replaceChildren());
+    content.content.querySelectorAll('.badge-avatar').forEach(avatar=>delete avatar.dataset.claimed);
     const all=rankCacheAll(); all[key]={h:content.innerHTML,t:Date.now()};
     const keep=Object.entries(all).sort((a,b)=>b[1].t-a[1].t).slice(0,30);
     localStorage.setItem(RANK_CACHE_KEY,JSON.stringify(Object.fromEntries(keep)));
@@ -3826,7 +3897,12 @@ async function renderRankBody(tok,body,cacheKey,hasCache){
     if(rankTab==='total'){
       const q=F.query(F.collection(Online.db,'players'),F.orderBy('total','desc'),F.limit(50));
       const s=await F.getDocs(q);
-      rows=s.docs.map(d=>({id:d.id,name:d.data().name,val:numOf(d.data().total),sub:`${numOf(d.data().solved)} 題`,av:playerAv(d.data())})).filter(r=>r.val>0).map(r=>({...r,show:r.val+' 分'}));
+      if(tok!==rankToken) return;
+      rows=s.docs.map(d=>{
+        const player=d.data(), val=numOf(player.total);
+        weeklyBadgeClaims.set(d.id,{claimed:player.prog?.badges,at:Date.now()});
+        return {id:d.id,name:player.name,val,show:val+' 分',sub:`${numOf(player.solved)} 題`,av:playerAv(player),player};
+      }).filter(r=>r.val>0);
       head='每一題取你的最高分，全部加起來';
     }else{
       const today=todayStr(), code=rankTab==='daily'?dailyCode(today):rankCode;
@@ -3837,7 +3913,7 @@ async function renderRankBody(tok,body,cacheKey,hasCache){
     if(tok!==rankToken) return;
     const login=myId?'':'<div class="hint" style="text-align:center;margin-top:12px;color:var(--ink-dim);font-size:13px">登入後，你的成績也會上榜。<button id="rankLogin" style="color:var(--butter);text-decoration:underline">登入／註冊</button></div>';
     body.innerHTML=`<div class="lvsec" style="margin-top:0">${head}</div>`+
-      (rows.length?rows.map((r,i)=>`<div class="rk${r.id===myId?' me':''}" data-uid="${esc(r.id)}" role="button" tabindex="0"><span class="no">${i+1}</span><span class="acct-av">${r.av}</span><span class="who weekly-badge-who"><span class="weekly-badged-name">${weeklyBadgedName(r.id,esc(r.name))}</span></span><span class="val">${r.show}</span><span class="sub2">${r.sub}</span></div>`).join('')
+      (rows.length?rows.map((r,i)=>`<div class="rk${r.id===myId?' me':''}" data-uid="${esc(r.id)}" role="button" tabindex="0"><span class="no">${i+1}</span>${r.player?avatarWithBadge('<span class="acct-av">'+r.av+'</span>',r.id,r.player.prog):'<span class="acct-av">'+r.av+'</span>'}<span class="who weekly-badge-who"><span class="weekly-badged-name">${weeklyBadgedName(r.id,esc(r.name))}</span></span><span class="val">${r.show}</span><span class="sub2">${r.sub}</span></div>`).join('')
         :'<div class="rank-empty">還沒有人上榜，快來搶第一！</div>')+login;
     bindRankBody(body); done();
   }catch(e){
@@ -3873,9 +3949,34 @@ function mergeMail(a={},b={}){
   for(const item of [...(a.items||[]),...(b.items||[])]){
     if(done.has(item.id)) continue;
     const previous=items.get(item.id);
-    if(!previous||item.claimed>previous.claimed) items.set(item.id,{...item});
+    const newest=!previous||item.claimed>previous.claimed?item:previous;
+    const badgeMail=newest.badge?newest:previous?.badge?previous:item.badge?item:null;
+    items.set(item.id,badgeMail?{...newest,badge:badgeMail.badge,body:badgeMail.body}:{...newest});
   }
   return {items:[...items.values()],wk:(a.wk||'')>(b.wk||'')?a.wk:b.wk||'',done:[...done].slice(-200)};
+}
+function mailBadgeReward(badge){
+  const {week,rank}=badge||{};
+  const no=weeklyBadgeNo(week);
+  return /^\d{4}-\d{2}-\d{2}$/.test(week)&&Number.isSafeInteger(no)&&no>0&&[1,2,3].includes(rank)?{week,rank,no}:null;
+}
+function backfillWeeklyBadges(uid,official){
+  const now=Date.now(), unread=item=>!item.claimed&&now<mailExpiry(item);
+  let changed=false;
+  for(const {week,no,rank} of official.get(uid)||[]){
+    if(Object.hasOwn(save.badges,week)||save.mail.items.some(item=>unread(item)&&item.badge?.week===week)) continue;
+    const badge={week,rank};
+    const weekly=save.mail.items.find(item=>item.id==='week:'+week&&unread(item)&&!item.badge);
+    if(weekly){
+      weekly.badge=badge;
+      weekly.body+=`。這封信也包含${WEEKLY_BADGE_COLORS[rank-1][0]}徽章`;
+      changed=true;
+    }else if(addMail({id:'badge:'+week,badge,title:`週賽徽章 · 第 ${no} 週`,
+      body:`恭喜拿到第 ${no} 週週賽第 ${rank} 名，領取後徽章會顯示在你的頭像上`})){
+      changed=true;
+    }
+  }
+  if(changed) updateMail(true);
 }
 function mailExpiry(item){
   if(item.claimed>0) return item.claimed+30*WEEK_DAY_MS;
@@ -3923,6 +4024,8 @@ function renderMail(){
   $('mailAll').disabled=!items.some(item=>!item.claimed);
   $('mailList').innerHTML=items.map(item=>{
     const date=new Date(item.at+TAIWAN_OFFSET).toISOString().slice(0,10);
+    const badge=mailBadgeReward(item.badge);
+    const badgePreview=badge?`<span class="mail-badge-prize">${weeklyBadgeSVG(badge.no,badge.rank)}第 ${badge.no} 週${WEEKLY_BADGE_COLORS[badge.rank-1][0]}徽章</span>`:'';
     const previews=item.acc.map(id=>{
       const reward=ACC.find(a=>a.id===id);
       return reward?`<span class="mail-dog" role="img" aria-label="${esc(reward.n)}" title="${esc(reward.n)}">${monthlyPreview(reward)}</span>`:'';
@@ -3930,7 +4033,7 @@ function renderMail(){
     return `<article class="tile mail-item${item.claimed?' claimed':''}">
       <div class="mail-head"><b>${esc(item.title)}</b><time datetime="${esc(date)}">${esc(dailyDateLabel(date))}</time></div>
       <p class="mail-text">${esc(item.body)}</p>
-      <div class="mail-actions"><div class="mail-prizes">${item.stars?`<span class="mail-stars">${STAR_SVG}${esc(item.stars)} 顆星星</span>`:''}${previews}</div>
+      <div class="mail-actions"><div class="mail-prizes">${item.stars?`<span class="mail-stars">${STAR_SVG}${esc(item.stars)} 顆星星</span>`:''}${previews}${badgePreview}</div>
         ${item.claimed?'<span>已領取</span>':`<button type="button" class="b3d mint" data-mail="${esc(item.id)}">領取</button>`}</div>
     </article>`;
   }).join('')||'<div class="rank-empty">目前沒有信件</div>';
@@ -3946,7 +4049,8 @@ function closeMail(){
   closeSheet('mailSheet');
   if(mailBack){
     openSheet(mailBack);
-    $('winMail')?.focus();
+    refreshWeeklyBadgeDisplays();
+    (mailBack==='winSheet'?$('winMail'):$(mailBack).querySelector('[data-badge-mail],button'))?.focus();
   }else{
     Sound.play('shut');
     $('mailBtn').focus();
@@ -3961,19 +4065,33 @@ function claimMail(id){
   for(const item of items){
     item.claimed=now;
     if(item.stars>0) save.bonus[item.id]=item.stars;
+    const badge=mailBadgeReward(item.badge);
+    if(badge) save.badges[badge.week]=badge.rank;
     for(const acc of item.acc) if(owned['a:'+acc]==null) owned['a:'+acc]=0;
   }
   updateMail(items.length>0);
   if(items.length){
     refreshHome();
     refreshStars();
+    refreshWeeklyBadgeDisplays();
     Sound.play('hint');
   }
 }
 async function checkOnlineMail(uid,tok){
   const active=()=>Online.authTok===tok&&Online.user?.uid===uid;
   if(!Online.ready||Online.failed||!active()) return;
-  await Promise.allSettled([checkWeeklyMail(uid,active),checkGlobalMail(active),loadWeeklyBadges()]);
+  await Promise.allSettled([
+    (async()=>{
+      try{ await checkWeeklyMail(uid,active); }
+      finally{
+        if(active()){
+          const official=await loadWeeklyBadges();
+          if(active()) backfillWeeklyBadges(uid,official);
+        }
+      }
+    })(),
+    checkGlobalMail(active)
+  ]);
 }
 async function checkWeeklyMail(uid,active){
   const current=weekKey();
@@ -3982,7 +4100,7 @@ async function checkWeeklyMail(uid,active){
   for(let week=first;week<current;week=shiftWeekDate(week,7)){
     const runs=await readWeeklyRuns(week);
     if(!active()) return;
-    const reward=weeklyMailReward(runs,uid);
+    const reward=weeklyMailReward(runs,uid,week);
     if(reward) addMail({id:'week:'+week,
       title:`週賽獎勵 · ${dailyDateLabel(week)} ～ ${dailyDateLabel(shiftWeekDate(week,6))}`,...reward});
     save.mail.wk=week;
