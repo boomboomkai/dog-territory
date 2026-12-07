@@ -341,7 +341,8 @@
   .rk .val{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums}
   .rk .sub2{font-size:12px;color:var(--ink-dim);margin-left:6px}
   .rk.me{background:rgba(255,215,110,.12);border-radius:12px}
-  .rk.me .who::after{content:"（你）";color:var(--butter);font-size:13px}
+  .rk.me .weekly-badged-name::after{content:"（你）";flex:none;color:var(--butter);font-size:13px}
+  .rk.me .who:not(.weekly-badge-who)::after{content:"（你）";color:var(--butter);font-size:13px}
   .rank-empty{padding:28px 8px;text-align:center;color:var(--ink-dim);line-height:1.7}
   .rank-updating{padding:8px;text-align:center;color:var(--ink-dim);font-size:12px}
   #rankRetry{color:var(--butter);text-decoration:underline;margin-left:6px}
@@ -383,6 +384,19 @@
   .podium-avatar svg{display:block;width:var(--head);height:100%;margin:auto}
   .podium-place.first .podium-avatar svg{filter:drop-shadow(0 0 7px #f7d07370)}
   .podium-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .weekly-badged-name{display:flex;align-items:center;gap:3px;min-width:0}
+  .weekly-badged-name>.name-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .podium-name.weekly-badged-name{justify-content:center}
+  .weekly-badge-slot{flex:none;display:flex}
+  .weekly-badge-slot:empty{display:none}
+  .weekly-badge{display:block;width:22px;height:22px}
+  .profile-weekly-badges{min-width:0;margin:12px 0}
+  .profile-weekly-badges h3{margin:0 0 4px;font-size:15px}
+  .profile-weekly-badges p{margin:4px 0;color:var(--ink-dim);font-size:13px}
+  .weekly-badge-strip{display:flex;gap:6px;max-width:100%;overflow-x:auto;padding:4px}
+  .weekly-badge-strip button{flex:none;padding:0;border-radius:10px}
+  .weekly-badge-strip button:focus-visible{outline:2px solid var(--butter);outline-offset:2px}
+  .weekly-badge-strip .weekly-badge{width:44px;height:44px}
   .podium-place.mine .podium-name{color:var(--butter)}
   .podium-meta{display:block;line-height:1.25;font-variant-numeric:tabular-nums}
   .podium-step{display:grid;place-items:center;height:var(--step);margin-top:4px;border-radius:9px 9px 6px 6px;
@@ -2447,7 +2461,7 @@ function renderWinPodium(rows,myId,status=''){
     const name=row?esc(row.name||'玩家'):'虛位以待';
     return `<div class="podium-place${place===1?' first':place===3?' third':''}${mine?' mine':''}">
       ${row?`<div class="podium-avatar" aria-hidden="true">${row.av}</div>
-        <strong class="podium-name" title="${name}">${name}</strong>
+        <strong class="podium-name weekly-badged-name" title="${name}">${weeklyBadgedName(row.uid,name)}</strong>
         <span class="podium-meta">${numOf(row.bestScore)} 分</span>
         <span class="podium-meta">${fmt(numOf(row.bestMs))}</span>`:status?'':`<span class="podium-name">${name}</span>`}
       <div class="podium-step" aria-label="第 ${place} 名${mine?'，自己':''}">${place}</div>
@@ -2457,6 +2471,7 @@ function renderWinPodium(rows,myId,status=''){
 function showWinPodium(rows,myId,status=''){
   $('winPodium').innerHTML=renderWinPodium(rows,myId,status);
   $('winPodiumStatus').textContent=status;
+  if(rows.length) refreshWeeklyBadgeSlots($('winPodium'));
 }
 async function loadWinPodium(completedMode){
   const myId=Online.user?.uid;
@@ -3057,7 +3072,8 @@ async function openProfile(uid,back){
     body.innerHTML=`<div class="prof"><div class="big">${dogSVG(sh.dogs[0]||{b:'mix',f:0},{full:true})}</div><div class="nm">${esc(d.name||'玩家')}</div><div class="tag">${tag}</div></div>
       <div class="pgrid"><div><b>${lv}</b><span>目前關卡</span></div><div><b>${Math.min(5,Math.floor(Math.min(cleared,MAX_LEVEL)/CHAPTER))} / 5</b><span>獎杯</span></div><div><b>${stars}</b><span>拿過的星星</span></div>
         <div><b>${d.total|0}</b><span>排行榜總分</span></div><div><b>${pr.wins|0}</b><span>完成題數</span></div><div><b>${Math.min(MAX_DOGS,1+Math.floor(cleared/10))}</b><span>小窩的狗</span></div></div>
-      <div class="codeerr" id="pfErr"></div>${btn}`;
+      ${weeklyBadgeSection()}<div class="codeerr" id="pfErr"></div>${btn}`;
+    renderProfileWeeklyBadges(body,uid);
     const run=async(fn,msg)=>{ try{ const r=await fn(); toast(typeof msg==='function'?msg(r):msg); Sound.play('hint'); draw(); }catch(x){ $('pfErr').textContent=errText(x); Sound.play('wrong'); } };
     const nm=d.name||'這位玩家';
     if($('pfLogin')) $('pfLogin').onclick=openAcct;
@@ -3102,10 +3118,11 @@ function renderAcctSheet(mode){
     const fc=friendCode(Online.user.uid);
     body.innerHTML=`<div class="me-card"><span class="acct-av">${dogSVG((save.shop&&save.shop.dogs&&save.shop.dogs[0])||{b:'mix',f:0},{cls:''})}</span>
       <div><div class="nm">${esc(me.name)}</div><div class="sc">總分 <b>${numOf(me.total)}</b> · 上榜題數 ${numOf(me.solved)}</div></div></div>
-      <div class="fcode"><div><div class="lb">我的好友代碼</div><div class="cd">${fc}</div></div><button id="fcCopy">${ic('copy')}複製</button></div>
+      ${weeklyBadgeSection()}<div class="fcode"><div><div class="lb">我的好友代碼</div><div class="cd">${fc}</div></div><button id="fcCopy">${ic('copy')}複製</button></div>
       <div class="sbtns"><button class="b3d mint" id="acctFriends">${ic('users')}好友</button></div>
       <div class="sbtns"><button class="b3d butter" id="acctRank">${ic('podium')}看排行榜</button></div>
       <div class="sbtns"><button class="b3d ghost" id="acctOut">登出</button></div>`;
+    renderProfileWeeklyBadges(body,Online.user.uid);
     $('acctRank').onclick=()=>openRank('total');
     $('acctFriends').onclick=()=>{ closeSheet('acctSheet'); openFriends(); };
     $('fcCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(fc); toast('已複製好友代碼 '+fc); }catch(e){ toast('複製失敗，請手動抄下代碼 '+fc); } Sound.play('click'); };
@@ -3238,6 +3255,115 @@ function weeklyMailReward(runs,uid){
 function weeklyMedal(i,trophy=false){
   const [,label,color]=WEEKLY_MEDALS[i];
   return `<span class="weekly-cup" style="${trophy?'color':'background'}:${color}" role="img" aria-label="${label}" title="${label}">${trophy?weeklySymbol('cup'):''}</span>`;
+}
+const WEEKLY_BADGE_KEY='dtWeeklyBadges', WEEKLY_BADGE_TTL=10*60*1000;
+const WEEKLY_BADGE_COLORS=[
+  ['金牌','#ffd76e','#fff3c4','#c98b3a','#78501c'],
+  ['銀牌','#d4dce7','#f6f9ff','#8998ac','#45576b'],
+  ['銅牌','#dfa477','#ffe0bd','#ab6440','#6b3929']
+];
+const weeklyBadgeNo=week=>(Date.parse(week)-Date.parse(WEEKLY_START))/(7*WEEK_DAY_MS)+1;
+const weeklyBadgeLabel=(no,rank)=>`第 ${no} 週週賽${WEEKLY_BADGE_COLORS[rank-1][0]}`;
+function weeklyBadgeSVG(no,rank){
+  const [label,main,light,shade,edge]=WEEKLY_BADGE_COLORS[rank-1]||[];
+  if(!label||!Number.isSafeInteger(no)||no<1) return '';
+  const tag='W'+no, tagWidth=Math.min(60,12*tag.length+6);
+  return `<svg class="weekly-badge" viewBox="0 0 64 64" role="img" aria-label="${weeklyBadgeLabel(no,rank)}">
+    <path d="M14 11H5c0 9 5 16 14 16m23-16h9c0 9-5 16-14 16" fill="none" stroke="${shade}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M22 34h12v11h-12z" fill="${shade}" stroke="${edge}" stroke-width="2"/>
+    <rect x="13" y="43" width="30" height="9" rx="4" fill="${shade}" stroke="${edge}" stroke-width="2"/>
+    <path d="M12 7h32v13a16 16 0 0 1-32 0z" fill="${main}" stroke="${edge}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M17 11h6v15c-4-1-6-5-6-9z" fill="${light}"/>
+    <path d="M41 13v7a13 13 0 0 1-13 13c8-4 10-10 10-20z" fill="${shade}" opacity=".72"/>
+    <rect x="${63-tagWidth}" y="37" width="${tagWidth}" height="25" rx="7" fill="${edge}" stroke="${light}" stroke-width="2"/>
+    <text x="${63-tagWidth/2}" y="56.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="850" font-size="${tag.length>3?16:19}" fill="white">${tag}</text>
+  </svg>`;
+}
+function readCachedWeeklyBadges(){
+  try{
+    const entries=JSON.parse(localStorage.getItem(WEEKLY_BADGE_KEY));
+    return new Map(entries.map(([uid,badges])=>[uid,badges.filter(({week,no,rank})=>
+      /^\d{4}-\d{2}-\d{2}$/.test(week)&&Number.isSafeInteger(no)&&no>0&&weeklyBadgeNo(week)===no&&[1,2,3].includes(rank))]));
+  }catch(e){ return null; }
+}
+let weeklyBadges=readCachedWeeklyBadges(), weeklyBadgeStamp=null;
+const weeklyBadgeTasks=new Map(), legacyWeeklyBadgeTops=new Map();
+async function loadWeeklyBadges(){
+  if(weeklyUnavailable()) return new Map();
+  await Online.init();
+  if(weeklyUnavailable()||!Online.ready) return new Map();
+  const current=weekKey(), uid=Online.user?.uid;
+  const key=JSON.stringify([current,uid]);
+  if(weeklyBadgeStamp?.key===key&&Date.now()-weeklyBadgeStamp.at<WEEKLY_BADGE_TTL) return weeklyBadges;
+  if(!weeklyBadgeTasks.has(key)){
+    const task=(async()=>{
+      const {weeks,pending}=await settleWeeklyWeeks(current);
+      const badges=new Map();
+      for(const {week,top} of weeks){
+        const no=weeklyBadgeNo(week);
+        if(!Number.isSafeInteger(no)||no<1||week>=current) continue;
+        if(!Array.isArray(top)&&!legacyWeeklyBadgeTops.has(week)){
+          const runs=await readWeeklyRuns(week);
+          legacyWeeklyBadgeTops.set(week,weeklyOverallRows(runs).slice(0,3).map(([id])=>id));
+        }
+        const winners=Array.isArray(top)?top:legacyWeeklyBadgeTops.get(week);
+        winners.slice(0,3).forEach((id,i)=>{
+          if(typeof id!=='string'||!id) return;
+          if(!badges.has(id)) badges.set(id,[]);
+          badges.get(id).push({week,no,rank:i+1});
+        });
+      }
+      if(uid!==Online.user?.uid||current!==weekKey()) return weeklyBadges||badges;
+      weeklyBadges=badges;
+      weeklyBadgeStamp=pending&&uid?null:{key,at:Date.now()};
+      try{ localStorage.setItem(WEEKLY_BADGE_KEY,JSON.stringify([...badges])); }catch(e){}
+      updateWeeklyBadgeSlots($('rankBody'));
+      updateWeeklyBadgeSlots($('winPodium'));
+      return badges;
+    })().catch(()=>weeklyBadges||new Map()).finally(()=>weeklyBadgeTasks.delete(key));
+    weeklyBadgeTasks.set(key,task);
+  }
+  return weeklyBadgeTasks.get(key);
+}
+function weeklyBadgedName(uid,name){
+  return `<span class="name-text">${name}</span><span class="weekly-badge-slot" data-badge-uid="${esc(uid)}"></span>`;
+}
+function updateWeeklyBadgeSlots(body){
+  const latest=shiftWeekDate(weekKey(),-7);
+  const badges=weeklyUnavailable()?null:weeklyBadges;
+  body.querySelectorAll('.weekly-badge-slot').forEach(slot=>{
+    const badge=badges?.get(slot.dataset.badgeUid)?.find(b=>b.week===latest);
+    slot.innerHTML=badge?weeklyBadgeSVG(badge.no,badge.rank):'';
+  });
+}
+function refreshWeeklyBadgeSlots(body){
+  updateWeeklyBadgeSlots(body);
+  if(body.querySelector('.weekly-badge-slot')) void loadWeeklyBadges();
+}
+function weeklyBadgeSection(){
+  return '<section class="profile-weekly-badges"><h3>週賽徽章</h3><div class="weekly-badge-content"><p>載入中…</p></div></section>';
+}
+function renderProfileWeeklyBadges(body,uid){
+  const content=body.querySelector('.weekly-badge-content');
+  let shown;
+  const draw=map=>{
+    if(!content.isConnected) return;
+    const badges=(map.get(uid)||[]).filter(b=>b.week<weekKey());
+    const signature=JSON.stringify(badges);
+    if(signature===shown) return;
+    shown=signature;
+    content.innerHTML=badges.length
+      ?`<div class="weekly-badge-strip">${badges.map(({no,rank})=>`<button type="button">${weeklyBadgeSVG(no,rank)}</button>`).join('')}</div><p role="status"></p>`
+      :'<p>還沒有週賽徽章</p>';
+    content.querySelectorAll('button').forEach((button,i)=>{
+      const {no,rank,week}=badges[i];
+      button.onclick=()=>{
+        content.querySelector('[role="status"]').textContent=`第 ${no} 週週賽 · ${WEEKLY_BADGE_COLORS[rank-1][0]}（${dailyDateLabel(week)} ～ ${dailyDateLabel(shiftWeekDate(week,6))}）`;
+      };
+    });
+  };
+  if(!weeklyUnavailable()&&weeklyBadges) draw(weeklyBadges);
+  void loadWeeklyBadges().then(draw);
 }
 const weeklyMedalCounts=r=>`<span class="weekly-cups">${WEEKLY_MEDALS.map(([key],i)=>weeklyMedal(i)+r[key]).join(' ')}</span>`;
 const weeklyTime=ms=>fmt(ms)+'.'+String(ms%1000).padStart(3,'0');
@@ -3519,26 +3645,45 @@ addEventListener('focus',refreshWeeklySubtitle);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refreshWeeklySubtitle(); });
 setInterval(refreshWeeklySubtitle,60000);
 
-async function readWeeklyTrophies(currentWeek){
-  const {F,db}=Online, col=F.collection(db,'wsettle');
-  let pending=false;
-  const settled=new Set((await F.getDocsFromServer(F.query(col,F.orderBy('week','desc'),F.limit(200)))).docs.map(d=>d.id));
-  for(let week=WEEKLY_START;week<currentWeek;week=shiftWeekDate(week,7)){
-    const ref=F.doc(col,week);
-    if(settled.has(week)) continue;
-    settled.added=true;
-    const players=summarizeWeekly(await readWeeklyRuns(week)), cups=Object.create(null);
-    for(const [uid,{n,g,s,b}] of players) if(g+s+b>0) cups[uid]={n,g,s,b};
-    try{
-      await F.setDoc(ref,{week,cups,at:F.serverTimestamp()});
-    }catch(e){
-      if(!(await F.getDocFromServer(ref)).exists()) pending=true;
-    }
+const weeklySettlementTasks=new Map();
+async function settleWeeklyWeeks(currentWeek){
+  const uid=Online.user?.uid;
+  const key=JSON.stringify([currentWeek,uid]);
+  if(!weeklySettlementTasks.has(key)){
+    const task=(async()=>{
+      const {F,db}=Online, col=F.collection(db,'wsettle');
+      const query=F.query(col,F.where('week','>=',WEEKLY_START),F.where('week','<',currentWeek),F.orderBy('week','desc'));
+      const settled=new Map((await F.getDocsFromServer(query)).docs.map(doc=>[doc.id,doc.data()]));
+      let pending=false;
+      for(let week=WEEKLY_START;week<currentWeek;week=shiftWeekDate(week,7)){
+        if(settled.has(week)) continue;
+        pending=true;
+        if(!uid||uid!==Online.user?.uid) break;
+        const rows=weeklyOverallRows(await readWeeklyRuns(week)), cups=Object.create(null);
+        for(const [id,{n,g,s,b}] of rows) if(g+s+b>0) cups[id]={n,g,s,b};
+        const winners=rows.slice(0,3);
+        const data={week,cups,top:winners.map(([id])=>id),names:Object.fromEntries(winners.map(([id,r])=>[id,r.n]))};
+        if(uid!==Online.user?.uid) break;
+        const ref=F.doc(col,week);
+        try{
+          await F.setDoc(ref,{...data,at:F.serverTimestamp()});
+          settled.set(week,data);
+        }catch(e){
+          const existing=await F.getDocFromServer(ref);
+          if(existing.exists()) settled.set(week,existing.data());
+        }
+      }
+      const expected=Math.max(0,(Date.parse(currentWeek)-Date.parse(WEEKLY_START))/(7*WEEK_DAY_MS));
+      const weeks=[...settled.values()].sort((a,b)=>b.week.localeCompare(a.week));
+      return {weeks,pending:pending&&weeks.length<expected};
+    })().finally(()=>weeklySettlementTasks.delete(key));
+    weeklySettlementTasks.set(key,task);
   }
-  const snap=settled.added?await F.getDocsFromServer(F.query(col,F.orderBy('week','desc'),F.limit(200))):await F.getDocs(F.query(col,F.orderBy('week','desc'),F.limit(200))), totals=new Map();
-  for(const doc of snap.docs){
-    const data=doc.data();
-    if(data.week<WEEKLY_START||data.week>=currentWeek) continue;
+  return weeklySettlementTasks.get(key);
+}
+async function readWeeklyTrophies(currentWeek){
+  const {weeks,pending}=await settleWeeklyWeeks(currentWeek), totals=new Map();
+  for(const data of weeks){
     for(const [uid,c] of Object.entries(data.cups||{})){
       if(!totals.has(uid)) totals.set(uid,emptyWeeklyCups(c.n||'玩家'));
       const sum=totals.get(uid);
@@ -3600,6 +3745,7 @@ async function renderWeeklyRank(tab,body,tok,myId){
 }
 function bindRankBody(body){
   const rl=$('rankLogin'); if(rl) rl.onclick=openAcct;
+  refreshWeeklyBadgeSlots(body);
   body.querySelectorAll('.rk[data-uid]').forEach(el=>el.onclick=()=>openProfile(el.dataset.uid,'rankSheet'));
   const bar=$('weeklyLevels');
   if(bar){
@@ -3618,7 +3764,10 @@ function rankCacheAll(){ try{ return JSON.parse(localStorage.getItem(RANK_CACHE_
 function rankCacheGet(key){ return rankCacheAll()[key]?.h||''; }
 function rankCacheSet(key,html){
   try{
-    const all=rankCacheAll(); all[key]={h:html,t:Date.now()};
+    const content=document.createElement('template');
+    content.innerHTML=html;
+    content.content.querySelectorAll('.weekly-badge-slot').forEach(slot=>slot.replaceChildren());
+    const all=rankCacheAll(); all[key]={h:content.innerHTML,t:Date.now()};
     const keep=Object.entries(all).sort((a,b)=>b[1].t-a[1].t).slice(0,30);
     localStorage.setItem(RANK_CACHE_KEY,JSON.stringify(Object.fromEntries(keep)));
   }catch(e){}
@@ -3626,7 +3775,7 @@ function rankCacheSet(key,html){
 function rankLoadingNote(body,html){ const el=body.querySelector('#rankLoading'); if(el) el.innerHTML=html; return el; }
 function weeklyRankRow(uid,myId,rank,name,medal,details,value){
   return `<div class="rk weekly-row${uid===myId?' me':''}"><span class="no">${rank}</span>
-    <span class="who">${esc(name)} ${medal}<small>${details}</small></span><span class="val">${value}</span></div>`;
+    <span class="who weekly-badge-who"><span class="weekly-badged-name">${weeklyBadgedName(uid,esc(name))}${medal}</span><small>${details}</small></span><span class="val">${value}</span></div>`;
 }
 async function readPuzzleRankRows(code,fromDate,fromServer=false){
   const {F,db}=Online;
@@ -3688,7 +3837,7 @@ async function renderRankBody(tok,body,cacheKey,hasCache){
     if(tok!==rankToken) return;
     const login=myId?'':'<div class="hint" style="text-align:center;margin-top:12px;color:var(--ink-dim);font-size:13px">登入後，你的成績也會上榜。<button id="rankLogin" style="color:var(--butter);text-decoration:underline">登入／註冊</button></div>';
     body.innerHTML=`<div class="lvsec" style="margin-top:0">${head}</div>`+
-      (rows.length?rows.map((r,i)=>`<div class="rk${r.id===myId?' me':''}" data-uid="${esc(r.id)}" role="button" tabindex="0"><span class="no">${i+1}</span><span class="acct-av">${r.av}</span><span class="who">${esc(r.name)}</span><span class="val">${r.show}</span><span class="sub2">${r.sub}</span></div>`).join('')
+      (rows.length?rows.map((r,i)=>`<div class="rk${r.id===myId?' me':''}" data-uid="${esc(r.id)}" role="button" tabindex="0"><span class="no">${i+1}</span><span class="acct-av">${r.av}</span><span class="who weekly-badge-who"><span class="weekly-badged-name">${weeklyBadgedName(r.id,esc(r.name))}</span></span><span class="val">${r.show}</span><span class="sub2">${r.sub}</span></div>`).join('')
         :'<div class="rank-empty">還沒有人上榜，快來搶第一！</div>')+login;
     bindRankBody(body); done();
   }catch(e){
@@ -3824,7 +3973,7 @@ function claimMail(id){
 async function checkOnlineMail(uid,tok){
   const active=()=>Online.authTok===tok&&Online.user?.uid===uid;
   if(!Online.ready||Online.failed||!active()) return;
-  await Promise.allSettled([checkWeeklyMail(uid,active),checkGlobalMail(active)]);
+  await Promise.allSettled([checkWeeklyMail(uid,active),checkGlobalMail(active),loadWeeklyBadges()]);
 }
 async function checkWeeklyMail(uid,active){
   const current=weekKey();
